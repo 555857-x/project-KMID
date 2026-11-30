@@ -4,10 +4,10 @@ use App\Http\Controllers\AboutController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\JadwalWawancaraController;
 use App\Http\Controllers\KepengurusanController;
+use App\Http\Controllers\OtpAuthController;
 use App\Http\Controllers\PendaftarController;
 use App\Models\JadwalWawancara;
 use App\Models\Pendaftar;
-use App\Models\User;
 use App\Rules\UgmEmail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -100,30 +100,23 @@ Route::get('/register', function () {
     return view('register');
 })->name('register');
 
-Route::post('/register', function (Request $request) {
-    $validated = $request->validate([
-        'name' => ['required', 'string', 'max:150'],
-        'email' => ['required', 'string', 'email', 'max:191', 'unique:users,email', new UgmEmail],
-        'password' => ['required', 'string', 'min:8', 'confirmed'],
-    ], [
-        'name.required' => 'Nama lengkap wajib diisi.',
-        'email.required' => 'Email wajib diisi.',
-        'email.unique' => 'Email ini sudah terdaftar. Silakan masuk menggunakan akun Anda.',
-        'password.required' => 'Kata sandi wajib diisi.',
-        'password.min' => 'Kata sandi minimal 8 karakter.',
-        'password.confirmed' => 'Konfirmasi kata sandi tidak cocok.',
-    ]);
+Route::post('/register', [OtpAuthController::class, 'register'])->middleware('throttle:6,1');
 
-    $user = User::create([
-        'name' => $validated['name'],
-        'email' => $validated['email'],
-        'password' => $validated['password'],
-        'role' => 'pendaftar',
-        'is_active' => true,
-    ]);
+// Verifikasi OTP email (register) dan lupa kata sandi
+Route::get('/register/verifikasi', [OtpAuthController::class, 'showRegisterOtp'])->name('register.otp');
+Route::post('/register/verifikasi', [OtpAuthController::class, 'verifyRegister'])->middleware('throttle:10,1')->name('register.otp.verify');
 
-    return redirect()->route('login')->with('success', 'Pendaftaran akun berhasil! Silakan masuk menggunakan akun Anda untuk melanjutkan ke Dashboard Oprec.');
-});
+Route::get('/lupa-kata-sandi', [OtpAuthController::class, 'showForgot'])->name('password.request');
+Route::post('/lupa-kata-sandi', [OtpAuthController::class, 'sendForgot'])->middleware('throttle:6,1')->name('password.email');
+Route::get('/lupa-kata-sandi/verifikasi', [OtpAuthController::class, 'showResetOtp'])->name('password.otp');
+Route::post('/lupa-kata-sandi/verifikasi', [OtpAuthController::class, 'verifyReset'])->middleware('throttle:10,1')->name('password.otp.verify');
+Route::get('/lupa-kata-sandi/sandi-baru', [OtpAuthController::class, 'showReset'])->name('password.reset');
+Route::post('/lupa-kata-sandi/sandi-baru', [OtpAuthController::class, 'updatePassword'])->name('password.update');
+
+Route::post('/otp/{purpose}/kirim-ulang', [OtpAuthController::class, 'resend'])
+    ->whereIn('purpose', ['register', 'reset'])
+    ->middleware('throttle:6,1')
+    ->name('otp.resend');
 
 Route::match(['get', 'post'], '/logout', function (Request $request) {
     Auth::logout();

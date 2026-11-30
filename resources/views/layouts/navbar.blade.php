@@ -1,4 +1,4 @@
-@if(request()->routeIs('login', 'register'))
+@if(request()->routeIs('login', 'register', 'register.otp', 'password.request', 'password.otp', 'password.reset'))
     <!-- AUTH SITE HEADER / NAVBAR (Exact Match with Figma UI/UX Design) -->
     <header id="site-header" class="w-full py-5 sm:py-8 px-4 sm:px-12 lg:px-20 relative z-30 transition-all duration-300">
         <div class="w-full max-w-[1440px] mx-auto flex items-center justify-between">
