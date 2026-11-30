@@ -298,36 +298,23 @@
                                     </button>
                                 </div>
                             @elseif ($hasRegistered)
-                                <div class="mt-5 rounded-xl border border-amber-200/70 bg-amber-50/70 text-xs overflow-hidden">
-                                    <div class="p-3.5 sm:p-4 flex items-center justify-between gap-3">
-                                        <div class="flex items-center gap-2.5 text-amber-900">
-                                            <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
-                                            </svg>
-                                            <span>
-                                                <strong class="font-semibold text-amber-950">Berkas Terkirim:</strong> Menunggu peninjauan Admin. Bagian jadwal wawancara akan aktif setelah berkas di-ACC.
-                                            </span>
+                                <div class="mt-5 p-3.5 sm:p-4 bg-amber-50/70 border border-amber-200/70 rounded-xl flex items-start sm:items-center justify-between gap-3 text-xs">
+                                    <div class="flex items-start gap-2.5 text-amber-900">
+                                        <svg class="w-4 h-4 text-amber-600 shrink-0 mt-px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                        </svg>
+                                        <div class="space-y-1 leading-relaxed">
+                                            <p><strong class="font-semibold text-amber-950">Berkas Terkirim:</strong> Menunggu peninjauan Admin. Jadwal wawancara aktif setelah berkas di-ACC.</p>
+                                            @if ($bisaUbah)
+                                                <p class="text-amber-800/90">Masih bisa diubah atau dibatalkan{{ $batasUbah ? ' sampai '.$batasUbah : ' selama periode pendaftaran' }}.</p>
+                                            @else
+                                                <p class="text-amber-800/90">{{ $periodeBerlangsung ? 'Berkas sudah diproses admin, data tidak bisa diubah lagi.' : 'Periode pendaftaran sudah ditutup, data tidak bisa diubah.' }}</p>
+                                            @endif
                                         </div>
-                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-200/70 text-amber-900 shrink-0">
-                                            Status: {{ $pendaftar->status ?? 'Mendaftar' }}
-                                        </span>
                                     </div>
-                                    <div class="px-3.5 sm:px-4 py-3 bg-white/70 border-t border-amber-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                                        @if ($bisaUbah)
-                                            <p class="text-[#505050] leading-relaxed">
-                                                Masih bisa <strong class="font-semibold text-[#1F1F1F]">diubah atau dibatalkan</strong>{{ $batasUbah ? ' sampai '.$batasUbah : ' selama periode pendaftaran berlangsung' }}. Ubah data di formulir bawah, lalu klik Simpan Perubahan.
-                                            </p>
-                                            <button type="button" data-open-cancel class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 border border-red-200 bg-white hover:bg-red-50 text-red-600 font-semibold rounded-lg transition-colors shrink-0 cursor-pointer">
-                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-                                                <span>Batalkan pendaftaran</span>
-                                            </button>
-                                        @else
-                                            <p class="text-[#505050] leading-relaxed flex items-center gap-2">
-                                                <svg class="w-3.5 h-3.5 text-[#8E8E93] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
-                                                <span>{{ $periodeBerlangsung ? 'Berkas sudah diproses admin, data tidak bisa diubah lagi.' : 'Periode pendaftaran sudah ditutup, data tidak bisa diubah atau dibatalkan.' }}</span>
-                                            </p>
-                                        @endif
-                                    </div>
+                                    <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-200/70 text-amber-900 shrink-0">
+                                        {{ $pendaftar->status ?? 'Mendaftar' }}
+                                    </span>
                                 </div>
                             @elseif (! $periodeBerlangsung)
                                 <div class="mt-5 p-3 sm:p-3.5 bg-gray-50 border border-gray-200 rounded-xl flex items-center gap-2.5 text-xs text-[#505050]">
@@ -607,7 +594,14 @@
 
                                 <!-- Footer Action with Note -->
                                 <div class="mt-10 pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#F3F4F6]">
-                                    <p class="text-xs text-[#707070] text-center sm:text-left">Pastikan data dan berkasmu sudah sesuai sebelum mengirim pendaftaran.</p>
+                                    @if ($bisaUbah)
+                                        <button type="button" data-open-cancel class="order-last sm:order-none inline-flex items-center gap-1.5 px-2 py-2 text-sm font-semibold text-red-600 hover:text-red-700 rounded-lg hover:bg-red-50 transition-colors cursor-pointer">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                            <span>Batalkan pendaftaran</span>
+                                        </button>
+                                    @else
+                                        <p class="text-xs text-[#707070] text-center sm:text-left">{{ $formTerkunci ? 'Formulir hanya bisa dilihat.' : 'Pastikan data dan berkasmu sudah sesuai sebelum mengirim pendaftaran.' }}</p>
+                                    @endif
                                     
                                     <div class="flex flex-col-reverse sm:flex-row items-center gap-3 w-full sm:w-auto">
                                         <button type="button" id="btn-back-to-b" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 border border-[#E5E7EB] bg-white hover:bg-gray-50 text-[#555555] hover:text-[#1F1F1F] font-semibold text-sm rounded-xl transition-all duration-200 cursor-pointer">
