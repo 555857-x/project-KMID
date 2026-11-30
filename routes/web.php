@@ -1,10 +1,13 @@
 <?php
 
 use App\Http\Controllers\AboutController;
+use App\Http\Controllers\BeritaAdminController;
+use App\Http\Controllers\BeritaController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\JadwalWawancaraController;
 use App\Http\Controllers\KepengurusanController;
 use App\Http\Controllers\OtpAuthController;
+use App\Http\Controllers\PageController;
 use App\Http\Controllers\PendaftarController;
 use App\Models\JadwalWawancara;
 use App\Models\Pendaftar;
@@ -19,17 +22,14 @@ Route::get('/', function () {
 
 Route::get('/about', [AboutController::class, 'index'])->name('about');
 
-Route::get('/activities', function () {
-    return view('activities');
-})->name('activities');
+Route::get('/activities', [PageController::class, 'activities'])->name('activities');
 
-Route::get('/impact', function () {
-    return view('impact');
-})->name('impact');
+Route::get('/impact', [PageController::class, 'impact'])->name('impact');
 
-Route::get('/information', function () {
-    return view('information');
-})->name('information');
+Route::get('/information', [PageController::class, 'information'])->name('information');
+
+Route::get('/berita', [BeritaController::class, 'index'])->name('berita.index');
+Route::get('/berita/{berita}', [BeritaController::class, 'show'])->name('berita.show');
 
 Route::get('/login', function () {
     if (Auth::check()) {
@@ -392,6 +392,13 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/kepengurusan/{pengurus}/edit', [KepengurusanController::class, 'edit'])->name('kepengurusan.edit');
     Route::put('/kepengurusan/{pengurus}', [KepengurusanController::class, 'update'])->name('kepengurusan.update');
     Route::delete('/kepengurusan/{pengurus}', [KepengurusanController::class, 'destroy'])->name('kepengurusan.destroy');
+
+    Route::get('/berita', [BeritaAdminController::class, 'index'])->name('berita.index');
+    Route::get('/berita/tambah', [BeritaAdminController::class, 'create'])->name('berita.create');
+    Route::post('/berita', [BeritaAdminController::class, 'store'])->name('berita.store');
+    Route::get('/berita/{berita}/edit', [BeritaAdminController::class, 'edit'])->name('berita.edit');
+    Route::put('/berita/{berita}', [BeritaAdminController::class, 'update'])->name('berita.update');
+    Route::delete('/berita/{berita}', [BeritaAdminController::class, 'destroy'])->name('berita.destroy');
 
     Route::get('/galeri-aktivitas', function () {
         return view('admin.galeri-aktivitas');

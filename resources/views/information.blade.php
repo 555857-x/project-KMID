@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Impact | KMID - Komunitas Mahasiswa Inovasi Digital</title>
+    <title>Information | KMID - Komunitas Mahasiswa Inovasi Digital</title>
 
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -56,6 +56,11 @@
                 </p>
             </div>
         </section>
+
+        {{-- ============================================= --}}
+        {{-- SECTION 1B: BERITA TERBARU (CAROUSEL)        --}}
+        {{-- ============================================= --}}
+        @include('partials.berita-carousel')
 
         {{-- ============================================= --}}
         {{-- SECTION 2: PENGUMUMAN RESMI & CARD SECTION --}}
@@ -200,84 +205,49 @@
                     <div class="w-14 h-1.5 bg-[#FEA515] rounded-full mx-auto mt-2.5"></div>
                 </div>
 
-                <!-- 6 Achievement Cards Grid (3 Columns x 2 Rows) -->
-                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
-                    @for ($i = 0; $i < 6; $i++)
-                        <div
-                            class="bg-white rounded-3xl p-7 sm:p-8 border border-slate-100 shadow-sm hover:shadow-2xl hover:shadow-blue-500/10 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between reveal-on-scroll">
-                            <div>
-                                <!-- Top Bar: Badge and Logo Mark -->
-                                <div class="flex items-center justify-between gap-4">
-                                    <span
-                                        class="inline-block bg-[#FFF9EE] text-[#FEA515] border border-[#FEA515]/30 text-[11px] font-bold px-3 py-1.5 rounded-lg tracking-wide uppercase">
-                                        LIDM 2026
-                                    </span>
-                                    <div
-                                        class="w-9 h-9 bg-[#F4F7FF] rounded-xl flex items-center justify-center p-2 flex-shrink-0">
-                                        <img src="{{ asset('images/desainKMID/Hi-fi-design/Frame 1686560879.svg') }}"
-                                            alt="KMID" class="w-full h-auto">
+                <!-- Kartu Info Kompetisi (dari berita kategori Info Kompetisi) -->
+                @if ($kompetisi->isNotEmpty())
+                    <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+                        @foreach ($kompetisi as $item)
+                            <div
+                                class="bg-white rounded-3xl p-7 sm:p-8 border border-slate-100 shadow-sm hover:shadow-2xl hover:shadow-blue-500/10 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between reveal-on-scroll">
+                                <div>
+                                    <div class="flex items-center justify-between gap-4">
+                                        <span
+                                            class="inline-block bg-[#FFF9EE] text-[#FEA515] border border-[#FEA515]/30 text-[11px] font-bold px-3 py-1.5 rounded-lg tracking-wide uppercase">
+                                            {{ $item->badge }}
+                                        </span>
+                                        <div
+                                            class="w-9 h-9 bg-[#F4F7FF] rounded-xl flex items-center justify-center p-2 flex-shrink-0">
+                                            <img src="{{ asset('images/desainKMID/Hi-fi-design/Frame 1686560879.svg') }}"
+                                                alt="KMID" class="w-full h-auto">
+                                        </div>
                                     </div>
+
+                                    <h3 class="text-xl sm:text-2xl font-bold text-[#1F1F1F] mt-5 leading-snug">
+                                        {{ $item->judul }}
+                                    </h3>
+
+                                    <p class="text-sm text-[#707070] leading-relaxed mt-3 line-clamp-3">
+                                        {{ $item->ringkasan }}
+                                    </p>
                                 </div>
 
-                                <!-- Card Title -->
-                                <h3 class="text-xl sm:text-2xl font-bold text-[#1F1F1F] mt-5 leading-snug">
-                                    LIDM Puspernas 2025
-                                </h3>
-
-                                <!-- Card Description -->
-                                <p class="text-sm text-[#707070] leading-relaxed mt-3">
-                                    Divisi Inovasi Pembelajaran Digital & Microlearning.
-                                    Batas pengumpulan proposal internal UGM 15 Maret.
-                                </p>
-
-                                <a href="{{ route('information') }}"
-                                    class="inline-flex items-center gap-1 mt-3 rounded-lg bg-[#2F5DF5] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#244BD0]">
-                                    Lihat selengkapnya
-                                    <span aria-hidden="true">&nearr;</span>
-                                </a>
+                                <div>
+                                    <a href="{{ route('berita.show', $item) }}"
+                                        class="inline-flex items-center gap-1 mt-5 rounded-lg bg-[#2F5DF5] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#244BD0]">
+                                        Lihat selengkapnya
+                                        <span aria-hidden="true">&nearr;</span>
+                                    </a>
+                                </div>
                             </div>
-                        </div>
-                    @endfor
-                </div>
+                        @endforeach
+                    </div>
 
-                <!-- Pagination Component -->
-                <div class="flex items-center justify-center gap-2 mt-12 sm:mt-16 reveal-on-scroll">
-                    <!-- Prev Button -->
-                    <button type="button"
-                        class="w-9 h-9 rounded-full flex items-center justify-center text-[#004ADA] hover:bg-blue-50 transition-colors"
-                        aria-label="Halaman Sebelumnya">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7" />
-                        </svg>
-                    </button>
-
-                    <!-- Page 1 -->
-                    <button type="button"
-                        class="w-9 h-9 rounded-full flex items-center justify-center text-[#004ADA] font-semibold text-sm hover:bg-blue-50 transition-colors">
-                        1
-                    </button>
-
-                    <!-- Page 2 (Active) -->
-                    <button type="button"
-                        class="w-9 h-9 rounded-full flex items-center justify-center bg-[#004ADA] text-white font-bold text-sm shadow-md shadow-blue-500/25">
-                        2
-                    </button>
-
-                    <!-- Page 3 -->
-                    <button type="button"
-                        class="w-9 h-9 rounded-full flex items-center justify-center text-[#004ADA] font-semibold text-sm hover:bg-blue-50 transition-colors">
-                        3
-                    </button>
-
-                    <!-- Next Button -->
-                    <button type="button"
-                        class="w-9 h-9 rounded-full flex items-center justify-center text-[#004ADA] hover:bg-blue-50 transition-colors"
-                        aria-label="Halaman Berikutnya">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7" />
-                        </svg>
-                    </button>
-                </div>
+                    {{ $kompetisi->links('partials.kmid-pagination') }}
+                @else
+                    <p class="text-center text-sm text-[#707070] reveal-on-scroll">Belum ada info kompetisi yang dipublikasikan.</p>
+                @endif
             </div>
         </section>
 

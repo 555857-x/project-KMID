@@ -43,9 +43,9 @@
                     'text-base font-medium text-[#1F1F1F] transition-colors hover:text-[#004ADA]' => !request()->routeIs('impact'),
                 ]) @if(request()->routeIs('impact')) aria-current="page" @endif>Impact</a>
                 <a href="{{ route('information') }}" @class([
-                    'text-base font-semibold text-[#004ADA] transition-colors hover:text-[#003FBA]' => request()->routeIs('information'),
-                    'text-base font-medium text-[#1F1F1F] transition-colors hover:text-[#004ADA]' => !request()->routeIs('information'),
-                ]) @if(request()->routeIs('information')) aria-current="page" @endif>Information</a>
+                    'text-base font-semibold text-[#004ADA] transition-colors hover:text-[#003FBA]' => request()->routeIs('information', 'berita.*'),
+                    'text-base font-medium text-[#1F1F1F] transition-colors hover:text-[#004ADA]' => !request()->routeIs('information', 'berita.*'),
+                ]) @if(request()->routeIs('information', 'berita.*')) aria-current="page" @endif>Information</a>
             </nav>
 
             <!-- CTA Button -->
@@ -108,9 +108,9 @@
                 'text-base font-medium text-[#1F1F1F] hover:text-[#004ADA]' => !request()->routeIs('impact'),
             ]) @if(request()->routeIs('impact')) aria-current="page" @endif>Impact</a>
             <a href="{{ route('information') }}" @class([
-                'text-base font-semibold text-[#004ADA]' => request()->routeIs('information'),
-                'text-base font-medium text-[#1F1F1F] hover:text-[#004ADA]' => !request()->routeIs('information'),
-            ]) @if(request()->routeIs('information')) aria-current="page" @endif>Information</a>
+                'text-base font-semibold text-[#004ADA]' => request()->routeIs('information', 'berita.*'),
+                'text-base font-medium text-[#1F1F1F] hover:text-[#004ADA]' => !request()->routeIs('information', 'berita.*'),
+            ]) @if(request()->routeIs('information', 'berita.*')) aria-current="page" @endif>Information</a>
             <div class="pt-2 border-t border-slate-100">
                 @auth
                     @if(auth()->user()->role === 'admin')

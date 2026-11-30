@@ -377,6 +377,59 @@
                     </p>
                 </div>
 
+                @if ($galeri->isNotEmpty())
+                    @php
+                        $galeriItems = $galeri->getCollection();
+                        $besar = $galeriItems->take(2);
+                        $kecil = $galeriItems->slice(2);
+                    @endphp
+                    <!-- Gallery Cards Grid (dari berita kategori Kegiatan & Prestasi) -->
+                    <div class="space-y-6">
+                        <div class="grid grid-cols-1 {{ $besar->count() > 1 ? 'lg:grid-cols-2' : '' }} gap-6">
+                            @foreach ($besar as $item)
+                                <a href="{{ route('berita.show', $item) }}" class="group relative block rounded-3xl overflow-hidden aspect-[16/10] sm:aspect-[16/9.5] shadow-md hover:shadow-2xl transition-all duration-500 reveal-on-scroll">
+                                    <img src="{{ $item->cover_url }}" alt="{{ $item->judul }}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                                    <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-transparent"></div>
+                                    <div class="absolute inset-0 p-6 sm:p-8 flex flex-col justify-end text-white">
+                                        <div class="flex items-center gap-2.5 flex-wrap mb-2">
+                                            <span class="{{ $item->kategori === 'prestasi' ? 'bg-[#004ADA]' : 'bg-[#FEA515]' }} text-white text-[11px] font-bold px-2.5 py-1 rounded-md tracking-wider uppercase">
+                                                {{ $item->badge }}
+                                            </span>
+                                            @if ($item->lokasi)
+                                                <span class="text-white/80 text-xs font-normal">{{ $item->lokasi }}</span>
+                                            @endif
+                                        </div>
+                                        <h3 class="text-xl sm:text-2xl font-bold text-white leading-snug">{{ $item->judul }}</h3>
+                                        <p class="text-white/75 text-xs sm:text-sm mt-2 line-clamp-2 max-w-xl leading-relaxed">{{ $item->ringkasan }}</p>
+                                        <span class="mt-4 inline-flex items-center gap-1.5 text-xs sm:text-sm font-semibold text-white/90 group-hover:text-[#FFD48A] transition-colors">
+                                            Baca cerita <span aria-hidden="true">&rarr;</span>
+                                        </span>
+                                    </div>
+                                </a>
+                            @endforeach
+                        </div>
+
+                        @if ($kecil->isNotEmpty())
+                            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                                @foreach ($kecil as $item)
+                                    <a href="{{ route('berita.show', $item) }}" class="group relative block rounded-3xl overflow-hidden aspect-[4/3] sm:aspect-[16/11] shadow-md hover:shadow-2xl transition-all duration-500 reveal-on-scroll">
+                                        <img src="{{ $item->cover_url }}" alt="{{ $item->judul }}" loading="lazy" class="w-full h-full object-cover group-hover:scale-105 transition-transform duration-700">
+                                        <div class="absolute inset-0 bg-gradient-to-t from-black/95 via-black/50 to-transparent"></div>
+                                        <div class="absolute inset-0 p-5 sm:p-6 flex flex-col justify-end text-white">
+                                            <span class="bg-white/20 backdrop-blur-md text-white text-[10px] font-semibold px-2.5 py-0.5 rounded-md inline-block w-fit uppercase tracking-wider mb-2">
+                                                {{ $item->badge }}
+                                            </span>
+                                            <h4 class="text-base sm:text-lg font-bold text-white leading-snug">{{ $item->judul }}</h4>
+                                            <p class="text-white/75 text-xs mt-1 leading-relaxed line-clamp-2">{{ $item->ringkasan }}</p>
+                                        </div>
+                                    </a>
+                                @endforeach
+                            </div>
+                        @endif
+                    </div>
+
+                    {{ $galeri->links('partials.kmid-pagination') }}
+                @else
                 <!-- Gallery Cards Grid -->
                 <div class="space-y-6">
                     <!-- Top Row: 2 Large Cards -->
@@ -489,38 +542,7 @@
                         </div>
                     </div>
                 </div>
-
-                <!-- Pagination Component -->
-                <div class="flex items-center justify-center gap-2 mt-12 sm:mt-16 reveal-on-scroll">
-                    <!-- Prev Button -->
-                    <button type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-[#004ADA] hover:bg-blue-50 transition-colors" aria-label="Halaman Sebelumnya">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/>
-                        </svg>
-                    </button>
-
-                    <!-- Page 1 -->
-                    <button type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-[#004ADA] font-semibold text-sm hover:bg-blue-50 transition-colors">
-                        1
-                    </button>
-
-                    <!-- Page 2 (Active) -->
-                    <button type="button" class="w-9 h-9 rounded-full flex items-center justify-center bg-[#004ADA] text-white font-bold text-sm shadow-md shadow-blue-500/25">
-                        2
-                    </button>
-
-                    <!-- Page 3 -->
-                    <button type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-[#004ADA] font-semibold text-sm hover:bg-blue-50 transition-colors">
-                        3
-                    </button>
-
-                    <!-- Next Button -->
-                    <button type="button" class="w-9 h-9 rounded-full flex items-center justify-center text-[#004ADA] hover:bg-blue-50 transition-colors" aria-label="Halaman Berikutnya">
-                        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
-                            <path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/>
-                        </svg>
-                    </button>
-                </div>
+                @endif
             </div>
         </section>
     </main>

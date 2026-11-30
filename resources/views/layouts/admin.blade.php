@@ -121,6 +121,19 @@
                     <span class="text-[11px] font-semibold text-[#8E8E93] uppercase tracking-wider block mb-3">PENGELOLAAN KONTEN</span>
                     
                     <nav class="space-y-1.5">
+                        <!-- Menu: Berita -->
+                        <a href="{{ route('admin.berita.index') }}" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl transition-all duration-200 text-left group {{ request()->routeIs('admin.berita*') ? 'bg-[#EBF2FE] text-[#004ADA] font-semibold' : 'text-[#707070] font-medium hover:bg-slate-50 hover:text-[#1F1F1F]' }}">
+                            <div class="flex items-center gap-3">
+                                <div class="w-5 h-5 shrink-0 flex items-center justify-center">
+                                    <svg class="w-5 h-5 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M19 20H5a2 2 0 01-2-2V6a2 2 0 012-2h10a2 2 0 012 2v1m2 13a2 2 0 01-2-2V7m2 13a2 2 0 002-2V9a2 2 0 00-2-2h-2m-4-3H9M7 16h6M7 8h6v4H7V8z"/>
+                                    </svg>
+                                </div>
+                                <span class="text-xs sm:text-sm tracking-tight">Berita</span>
+                            </div>
+                            <div class="w-1.5 h-6 bg-[#004ADA] rounded-full {{ request()->routeIs('admin.berita*') ? 'block' : 'hidden' }}"></div>
+                        </a>
+
                         <!-- Menu: Kepengurusan -->
                         <a href="{{ route('admin.kepengurusan') }}" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl transition-all duration-200 text-left group {{ request()->routeIs('admin.kepengurusan*') ? 'bg-[#EBF2FE] text-[#004ADA] font-semibold' : 'text-[#707070] font-medium hover:bg-slate-50 hover:text-[#1F1F1F]' }}">
                             <div class="flex items-center gap-3">
