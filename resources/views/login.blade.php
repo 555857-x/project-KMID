@@ -111,7 +111,7 @@
 
                             <!-- Lupa Kata Sandi -->
                             <div class="flex justify-end pt-0.5">
-                                <a href="#" class="text-xs sm:text-sm font-medium text-[#004ADA] hover:text-[#003FBA] hover:underline transition-colors">Lupa kata sandi?</a>
+                                <a href="{{ route('password.request') }}" class="text-xs sm:text-sm font-medium text-[#004ADA] hover:text-[#003FBA] hover:underline transition-colors">Lupa kata sandi?</a>
                             </div>
 
                             <!-- Submit Button Masuk -->
