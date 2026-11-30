@@ -87,6 +87,10 @@
                                     </div>
                                     <input type="email" id="email" name="email" value="{{ old('email') }}" required placeholder="nama@mail.ugm.ac.id" class="w-full pl-11 pr-4 py-3 bg-white border @error('email') border-red-500 focus:border-red-500 focus:ring-red-500/20 @else border-[#E2E8F0] focus:border-[#004ADA] focus:ring-blue-500/20 @enderror rounded-xl text-sm text-[#1F1F1F] placeholder-[#9CA3AF] focus:outline-none focus:ring-2 transition-all">
                                 </div>
+                                <p id="email-ugm-hint" class="hidden text-xs text-red-600 mt-1.5 font-medium items-center gap-1" role="alert">
+                                    <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                                    <span>Gunakan email UGM dengan domain @mail.ugm.ac.id</span>
+                                </p>
                                 @error('email')
                                     <p class="text-xs text-red-600 mt-1.5 font-medium flex items-center gap-1">
                                         <svg class="w-3.5 h-3.5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
@@ -151,19 +155,37 @@
             const passInput = document.getElementById('password');
             const eyeIcon = document.getElementById('eye-icon');
             const emailInput = document.getElementById('email');
+            const emailHint = document.getElementById('email-ugm-hint');
+            const isUgm = (val) => /^[^@\s]+@mail\.ugm\.ac\.id$/i.test(val.trim());
+            let touched = false;
 
-            function validateUgmEmail() {
-                const val = (emailInput.value || '').trim();
-                if (val && !val.toLowerCase().endsWith('@mail.ugm.ac.id')) {
-                    emailInput.setCustomValidity('Gunakan email UGM dengan domain @mail.ugm.ac.id');
-                } else {
-                    emailInput.setCustomValidity('');
-                }
+            function showEmailHint(show) {
+                if (!emailHint) return;
+                emailHint.classList.toggle('hidden', !show);
+                emailHint.classList.toggle('flex', show);
+                emailInput.classList.toggle('border-red-500', show);
+                emailInput.classList.toggle('border-[#E2E8F0]', !show);
+                emailInput.setAttribute('aria-invalid', show ? 'true' : 'false');
+            }
+
+            function checkEmail() {
+                const val = emailInput.value || '';
+                const invalid = val.trim() !== '' && !isUgm(val);
+                showEmailHint(invalid && touched);
+                return !invalid;
             }
 
             if (emailInput) {
-                emailInput.addEventListener('input', validateUgmEmail);
-                emailInput.addEventListener('change', validateUgmEmail);
+                // Peringatan teks merah (balon bawaan browser sering tertutup popup password manager)
+                emailInput.addEventListener('blur', () => { touched = true; checkEmail(); });
+                emailInput.addEventListener('input', () => { if (touched) checkEmail(); });
+                emailInput.form?.addEventListener('submit', (e) => {
+                    touched = true;
+                    if (!checkEmail()) {
+                        e.preventDefault();
+                        emailInput.focus();
+                    }
+                });
             }
             
             if (toggleBtn && passInput && eyeIcon) {
