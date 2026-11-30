@@ -450,7 +450,7 @@
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
 
                 <!-- Judul -->
-                <div class="text-center mb-8 reveal-on-scroll">
+                <div class="text-center mb-12 reveal-on-scroll">
                     <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight text-[#004ADA]"
                         style="font-family: 'Plus Jakarta Sans', sans-serif;">
                         Struktur Kepengurusan
@@ -458,28 +458,33 @@
                     <div class="mx-auto mt-4 h-1.5 w-16 rounded-full bg-[#FEA515]"></div>
                 </div>
 
-                <!-- Dropdown periode: semua tahun yang punya data -->
-                @if ($periods->isNotEmpty())
-                    <form method="GET" action="{{ route('about') }}#struktur"
-                          class="mb-14 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3 reveal-on-scroll">
-                        <label for="periode" class="text-sm font-semibold text-[#404040]">Lihat periode</label>
-                        <div class="relative w-full max-w-[260px]">
-                            <select id="periode" name="periode" onchange="this.form.submit()"
-                                    class="w-full appearance-none bg-white border border-slate-200 rounded-xl pl-4 pr-10 py-2.5 text-sm font-semibold text-[#1F1F1F] shadow-sm cursor-pointer hover:border-[#004ADA] focus:outline-none focus:border-[#004ADA] focus:ring-2 focus:ring-blue-100 transition-colors">
-                                @foreach ($periods as $period)
-                                    <option value="{{ \App\Models\Kepengurusan::startYearOf($period) }}" @selected($period === $selectedPeriod)>
-                                        {{ $period }}
-                                    </option>
-                                @endforeach
-                            </select>
-                            <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#004ADA]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
-                            </svg>
-                        </div>
-                        <noscript>
-                            <button type="submit" class="px-4 py-2.5 bg-[#004ADA] text-white text-sm font-semibold rounded-xl">Tampilkan</button>
-                        </noscript>
-                    </form>
+
+                @if ($pembina->isEmpty() && $periods->isNotEmpty())
+                    <!-- Periode tetap bisa dipilih walau pembina kosong -->
+                    <div class="mb-6 flex justify-end reveal-on-scroll">
+                        @if ($periods->isNotEmpty())
+                            <form method="GET" action="{{ route('about') }}#struktur"
+                                  class="flex items-center gap-2 sm:gap-3 shrink-0">
+                                <label for="periode" class="hidden sm:inline text-sm font-semibold text-[#404040] whitespace-nowrap">Lihat periode</label>
+                                <div class="relative w-[170px] sm:w-[200px]">
+                                    <select id="periode" name="periode" onchange="this.form.submit()" aria-label="Lihat periode"
+                                            class="w-full appearance-none bg-white border border-slate-200 rounded-xl pl-4 pr-10 py-2.5 text-sm font-semibold text-[#1F1F1F] shadow-sm cursor-pointer hover:border-[#004ADA] focus:outline-none focus:border-[#004ADA] focus:ring-2 focus:ring-blue-100 transition-colors">
+                                        @foreach ($periods as $period)
+                                            <option value="{{ \App\Models\Kepengurusan::startYearOf($period) }}" @selected($period === $selectedPeriod)>
+                                                {{ $period }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#004ADA]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+                                    </svg>
+                                </div>
+                                <noscript>
+                                    <button type="submit" class="px-4 py-2.5 bg-[#004ADA] text-white text-sm font-semibold rounded-xl">Tampilkan</button>
+                                </noscript>
+                            </form>
+                        @endif
+                    </div>
                 @endif
 
                 @if ($pembina->isEmpty() && $bph->isEmpty() && $kadiv->isEmpty())
@@ -494,11 +499,35 @@
                 <!-- Pembina Komunitas -->
                 @if ($pembina->isNotEmpty())
                     <div class="mb-12 reveal-on-scroll">
-                        <div class="flex items-center gap-3 mb-6">
-                            <svg class="w-5 h-5 text-[#004ADA]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
-                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 3 3 8h18l-9-5ZM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18" />
-                            </svg>
-                            <h3 class="text-lg sm:text-xl font-bold text-[#1F1F1F]">Pembina Komunitas</h3>
+                        <div class="flex items-center justify-between gap-4 mb-6">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <svg class="w-5 h-5 text-[#004ADA] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3 3 8h18l-9-5ZM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18" />
+                                </svg>
+                                <h3 class="text-lg sm:text-xl font-bold text-[#1F1F1F]">Pembina Komunitas</h3>
+                            </div>
+                            @if ($periods->isNotEmpty())
+                                <form method="GET" action="{{ route('about') }}#struktur"
+                                      class="flex items-center gap-2 sm:gap-3 shrink-0">
+                                    <label for="periode" class="hidden sm:inline text-sm font-semibold text-[#404040] whitespace-nowrap">Lihat periode</label>
+                                    <div class="relative w-[170px] sm:w-[200px]">
+                                        <select id="periode" name="periode" onchange="this.form.submit()" aria-label="Lihat periode"
+                                                class="w-full appearance-none bg-white border border-slate-200 rounded-xl pl-4 pr-10 py-2.5 text-sm font-semibold text-[#1F1F1F] shadow-sm cursor-pointer hover:border-[#004ADA] focus:outline-none focus:border-[#004ADA] focus:ring-2 focus:ring-blue-100 transition-colors">
+                                            @foreach ($periods as $period)
+                                                <option value="{{ \App\Models\Kepengurusan::startYearOf($period) }}" @selected($period === $selectedPeriod)>
+                                                    {{ $period }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                        <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#004ADA]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+                                        </svg>
+                                    </div>
+                                    <noscript>
+                                        <button type="submit" class="px-4 py-2.5 bg-[#004ADA] text-white text-sm font-semibold rounded-xl">Tampilkan</button>
+                                    </noscript>
+                                </form>
+                            @endif
                         </div>
 
                         <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
