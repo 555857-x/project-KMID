@@ -315,7 +315,7 @@
                                     <div class="px-3.5 sm:px-4 py-3 bg-white/70 border-t border-amber-200/60 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                                         @if ($bisaUbah)
                                             <p class="text-[#505050] leading-relaxed">
-                                                Masih bisa <strong class="font-semibold text-[#1F1F1F]">diubah atau dibatalkan</strong>{{ $batasUbah ? ' sampai '.$batasUbah : ' selama periode pendaftaran berlangsung' }}. Ubah data di formulir bawah, lalu klik Simpan.
+                                                Masih bisa <strong class="font-semibold text-[#1F1F1F]">diubah atau dibatalkan</strong>{{ $batasUbah ? ' sampai '.$batasUbah : ' selama periode pendaftaran berlangsung' }}. Ubah data di formulir bawah, lalu klik Simpan Perubahan.
                                             </p>
                                             <button type="button" data-open-cancel class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 border border-red-200 bg-white hover:bg-red-50 text-red-600 font-semibold rounded-lg transition-colors shrink-0 cursor-pointer">
                                                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
