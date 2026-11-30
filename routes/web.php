@@ -1,9 +1,12 @@
 <?php
 
+use App\Http\Controllers\AboutController;
 use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\JadwalWawancaraController;
 use App\Http\Controllers\KepengurusanController;
 use App\Http\Controllers\PendaftarController;
+use App\Models\JadwalWawancara;
+use App\Models\Pendaftar;
 use App\Models\User;
 use App\Rules\UgmEmail;
 use Illuminate\Http\Request;
@@ -14,9 +17,7 @@ Route::get('/', function () {
     return view('welcome');
 })->name('home');
 
-Route::get('/about', function () {
-    return view('about');
-})->name('about');
+Route::get('/about', [AboutController::class, 'index'])->name('about');
 
 Route::get('/activities', function () {
     return view('activities');
@@ -133,19 +134,19 @@ Route::match(['get', 'post'], '/logout', function (Request $request) {
 })->name('logout');
 
 Route::get('/open-recruitment', function () {
-    if (!Auth::check()) {
+    if (! Auth::check()) {
         return redirect()->route('login')->withErrors([
             'email' => 'Silakan masuk terlebih dahulu untuk mengakses Dashboard Pendaftaran (Oprec).',
         ]);
     }
 
     $user = Auth::user();
-    $pendaftar = \App\Models\Pendaftar::where('email', $user->email)
+    $pendaftar = Pendaftar::where('email', $user->email)
         ->orWhere('name', $user->name)
         ->first();
 
-    if (!$pendaftar && ($user->isAdmin() || $user->role === 'admin')) {
-        $pendaftar = \App\Models\Pendaftar::firstOrCreate(
+    if (! $pendaftar && ($user->isAdmin() || $user->role === 'admin')) {
+        $pendaftar = Pendaftar::firstOrCreate(
             ['email' => $user->email],
             [
                 'name' => $user->name,
@@ -157,17 +158,17 @@ Route::get('/open-recruitment', function () {
         );
     }
 
-    $availableSlots = \App\Models\JadwalWawancara::where(function($q) use ($pendaftar) {
+    $availableSlots = JadwalWawancara::where(function ($q) use ($pendaftar) {
         $q->where('status', 'Tersedia');
         if ($pendaftar) {
             $q->orWhere('pendaftar_id', $pendaftar->id);
         }
     })
-    ->orderBy('tanggal', 'asc')
-    ->orderBy('jam_mulai', 'asc')
-    ->get();
+        ->orderBy('tanggal', 'asc')
+        ->orderBy('jam_mulai', 'asc')
+        ->get();
 
-    $slotsByDate = $availableSlots->groupBy(function($slot) {
+    $slotsByDate = $availableSlots->groupBy(function ($slot) {
         return $slot->tanggal ? $slot->tanggal->format('Y-m-d') : 'unknown';
     });
 
@@ -175,16 +176,16 @@ Route::get('/open-recruitment', function () {
 })->name('open-recruitment');
 
 Route::get('/open-recruitment/check-status', function () {
-    if (!Auth::check()) {
+    if (! Auth::check()) {
         return response()->json(['error' => 'Unauthenticated'], 401);
     }
     $user = Auth::user();
-    $pendaftar = \App\Models\Pendaftar::where('email', $user->email)
+    $pendaftar = Pendaftar::where('email', $user->email)
         ->orWhere('name', $user->name)
         ->first();
 
-    if (!$pendaftar && ($user->isAdmin() || $user->role === 'admin')) {
-        $pendaftar = \App\Models\Pendaftar::firstOrCreate(
+    if (! $pendaftar && ($user->isAdmin() || $user->role === 'admin')) {
+        $pendaftar = Pendaftar::firstOrCreate(
             ['email' => $user->email],
             [
                 'name' => $user->name,
@@ -200,7 +201,7 @@ Route::get('/open-recruitment/check-status', function () {
     $isBerkasDiterima = ($pendaftar && in_array($status, ['Lolos Berkas', 'Lolos Wawancara', 'Diterima'])) || $isAdmin;
 
     return response()->json([
-        'hasRegistered' => !empty($pendaftar),
+        'hasRegistered' => ! empty($pendaftar),
         'status' => $status,
         'isBerkasDiterima' => $isBerkasDiterima,
         'interview_date' => $pendaftar->interview_date ?? null,
@@ -209,7 +210,7 @@ Route::get('/open-recruitment/check-status', function () {
 })->name('open-recruitment.check-status');
 
 Route::post('/open-recruitment', function (Request $request) {
-    if (!Auth::check()) {
+    if (! Auth::check()) {
         return redirect()->route('login');
     }
 
@@ -240,25 +241,25 @@ Route::post('/open-recruitment', function (Request $request) {
     $cvPath = null;
     if ($request->hasFile('file_cv') && $request->file('file_cv')->isValid()) {
         $file = $request->file('file_cv');
-        $filename = 'cv_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
+        $filename = 'cv_'.time().'_'.preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
         $destination = public_path('uploads/cv');
-        if (!file_exists($destination)) {
+        if (! file_exists($destination)) {
             mkdir($destination, 0755, true);
         }
         $file->move($destination, $filename);
-        $cvPath = 'uploads/cv/' . $filename;
+        $cvPath = 'uploads/cv/'.$filename;
     }
 
     $portoPath = null;
     if ($request->hasFile('file_porto') && $request->file('file_porto')->isValid()) {
         $file = $request->file('file_porto');
-        $filename = 'porto_' . time() . '_' . preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
+        $filename = 'porto_'.time().'_'.preg_replace('/[^a-zA-Z0-9._-]/', '', $file->getClientOriginalName());
         $destination = public_path('uploads/portfolio');
-        if (!file_exists($destination)) {
+        if (! file_exists($destination)) {
             mkdir($destination, 0755, true);
         }
         $file->move($destination, $filename);
-        $portoPath = 'uploads/portfolio/' . $filename;
+        $portoPath = 'uploads/portfolio/'.$filename;
     }
 
     $data = [
@@ -276,20 +277,20 @@ Route::post('/open-recruitment', function (Request $request) {
         $data['portfolio_url'] = $portoPath;
     }
 
-    $existing = \App\Models\Pendaftar::where('email', $user->email)->first();
+    $existing = Pendaftar::where('email', $user->email)->first();
     if ($existing) {
         $existing->update($data);
     } else {
         $data['email'] = $user->email;
         $data['status'] = 'Mendaftar';
-        \App\Models\Pendaftar::create($data);
+        Pendaftar::create($data);
     }
 
     return redirect()->route('open-recruitment')->with('success', 'Pendaftaran Oprec KMID berhasil dikirim! Berkas Anda sedang menunggu peninjauan dan persetujuan dari Admin.');
 })->name('open-recruitment.store');
 
 Route::post('/open-recruitment/jadwal-wawancara', function (Request $request) {
-    if (!Auth::check()) {
+    if (! Auth::check()) {
         return redirect()->route('login');
     }
 
@@ -300,12 +301,12 @@ Route::post('/open-recruitment/jadwal-wawancara', function (Request $request) {
     ]);
 
     $user = Auth::user();
-    $pendaftar = \App\Models\Pendaftar::where('email', $user->email)
+    $pendaftar = Pendaftar::where('email', $user->email)
         ->orWhere('name', $user->name)
         ->first();
 
-    if (!$pendaftar && ($user->isAdmin() || $user->role === 'admin')) {
-        $pendaftar = \App\Models\Pendaftar::firstOrCreate(
+    if (! $pendaftar && ($user->isAdmin() || $user->role === 'admin')) {
+        $pendaftar = Pendaftar::firstOrCreate(
             ['email' => $user->email],
             [
                 'name' => $user->name,
@@ -329,17 +330,17 @@ Route::post('/open-recruitment/jadwal-wawancara', function (Request $request) {
         $jadwalId = $request->input('jadwal_id');
         $slot = null;
         if ($jadwalId) {
-            $slot = \App\Models\JadwalWawancara::find($jadwalId);
+            $slot = JadwalWawancara::find($jadwalId);
         }
-        if (!$slot) {
-            $slot = \App\Models\JadwalWawancara::where('status', 'Tersedia')
-                ->where('jam_mulai', 'like', substr($request->jam_wawancara, 0, 5) . '%')
+        if (! $slot) {
+            $slot = JadwalWawancara::where('status', 'Tersedia')
+                ->where('jam_mulai', 'like', substr($request->jam_wawancara, 0, 5).'%')
                 ->first();
         }
 
         if ($slot) {
             // Lepas slot lama jika pendaftar sudah memiliki slot
-            \App\Models\JadwalWawancara::where('pendaftar_id', $pendaftar->id)->update([
+            JadwalWawancara::where('pendaftar_id', $pendaftar->id)->update([
                 'status' => 'Tersedia',
                 'pendaftar_id' => null,
             ]);
@@ -359,7 +360,7 @@ Route::post('/open-recruitment/jadwal-wawancara', function (Request $request) {
         $pendaftar->update($updateData);
     }
 
-    return redirect()->route('open-recruitment', ['tab' => 'wawancara'])->with('success', 'Jadwal wawancara berhasil dikonfirmasi untuk sesi ' . $request->jam_wawancara . '!');
+    return redirect()->route('open-recruitment', ['tab' => 'wawancara'])->with('success', 'Jadwal wawancara berhasil dikonfirmasi untuk sesi '.$request->jam_wawancara.'!');
 })->name('open-recruitment.jadwal');
 
 Route::get('/oprec', function () {
@@ -392,6 +393,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     })->name('pendaftar.pengaturan');
 
     Route::get('/kepengurusan', [KepengurusanController::class, 'index'])->name('kepengurusan');
+    Route::post('/kepengurusan/salin-periode', [KepengurusanController::class, 'duplicatePeriod'])->name('kepengurusan.duplicate');
     Route::get('/kepengurusan/tambah', [KepengurusanController::class, 'create'])->name('kepengurusan.create');
     Route::post('/kepengurusan/tambah', [KepengurusanController::class, 'store'])->name('kepengurusan.store');
     Route::get('/kepengurusan/{pengurus}/edit', [KepengurusanController::class, 'edit'])->name('kepengurusan.edit');

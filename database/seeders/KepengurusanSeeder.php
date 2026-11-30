@@ -65,6 +65,7 @@ class KepengurusanSeeder extends Seeder
                     'name' => $member['name'],
                     'position' => $member['position'],
                     'group' => $member['group'],
+                    'period' => $member['period'],
                 ],
                 $member
             );
