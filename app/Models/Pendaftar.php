@@ -26,6 +26,20 @@ class Pendaftar extends Model
         'interview_time',
     ];
 
+    public const STATUS_AWAL = 'Mendaftar';
+
+    /**
+     * Pendaftar boleh mengubah / membatalkan selama periode pendaftaran
+     * berlangsung dan berkasnya belum diproses admin.
+     */
+    public function bisaDiubah(?PengaturanPendaftaran $pengaturan = null): bool
+    {
+        $pengaturan ??= PengaturanPendaftaran::current();
+
+        return ($this->status ?? self::STATUS_AWAL) === self::STATUS_AWAL
+            && $pengaturan->isBerlangsung();
+    }
+
     /**
      * Relasi ke slot wawancara.
      */
