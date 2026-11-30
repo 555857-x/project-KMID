@@ -91,12 +91,13 @@
 
             <!-- Periode Filter -->
             <div class="relative min-w-[170px]">
-                <select name="period" 
+                <select name="period"
                         onchange="this.form.submit()"
                         class="w-full appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2.5 pr-8 text-xs sm:text-sm text-[#707070] focus:outline-none focus:border-[#004ADA] cursor-pointer">
-                    <option value="Semua periode" {{ request('period') === 'Semua periode' ? 'selected' : '' }}>Semua periode</option>
-                    <option value="Periode 2025/2026" {{ request('period', 'Periode 2025/2026') === 'Periode 2025/2026' ? 'selected' : '' }}>Periode 2025/2026</option>
-                    <option value="Periode 2024/2025" {{ request('period') === 'Periode 2024/2025' ? 'selected' : '' }}>Periode 2024/2025</option>
+                    <option value="Semua periode" @selected($period === 'Semua periode')>Semua periode</option>
+                    @foreach ($periods as $option)
+                        <option value="{{ $option }}" @selected($period === $option)>{{ $option }}</option>
+                    @endforeach
                 </select>
                 <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-400">
                     <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -105,6 +106,49 @@
                 </div>
             </div>
         </form>
+
+        <!-- Salin struktur ke periode baru -->
+        @if ($periods->isNotEmpty())
+            <form method="POST" action="{{ route('admin.kepengurusan.duplicate') }}"
+                  onsubmit="return confirm('Salin semua pengurus ke periode tujuan sebagai Draf?')"
+                  class="mb-6 flex flex-col lg:flex-row lg:items-end gap-3 rounded-2xl border border-dashed border-[#004ADA]/30 bg-blue-50/40 p-4">
+                @csrf
+                <div class="flex-1">
+                    <p class="text-sm font-semibold text-[#1F1F1F]">Mulai periode baru</p>
+                    <p class="text-[11px] text-[#707070] mt-0.5">Salin struktur periode lama sebagai Draf, lalu ganti nama dan foto yang berubah.</p>
+                </div>
+
+                <div class="min-w-[170px]">
+                    <label for="from_period" class="block text-[11px] font-semibold text-[#707070] mb-1">Dari</label>
+                    <select id="from_period" name="from_period"
+                            class="w-full bg-white border border-gray-200 rounded-xl px-3 py-2 text-xs sm:text-sm text-[#1F1F1F] focus:outline-none focus:border-[#004ADA]">
+                        @foreach ($periods as $option)
+                            <option value="{{ $option }}" @selected(old('from_period', $periods->first()) === $option)>{{ $option }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <div class="min-w-[170px]">
+                    <label for="to_period" class="block text-[11px] font-semibold text-[#707070] mb-1">Ke</label>
+                    <select id="to_period" name="to_period"
+                            class="w-full bg-white border @error('to_period') border-red-400 @else border-gray-200 @enderror rounded-xl px-3 py-2 text-xs sm:text-sm text-[#1F1F1F] focus:outline-none focus:border-[#004ADA]">
+                        @foreach ($periodOptions as $option)
+                            @continue($periods->contains($option))
+                            <option value="{{ $option }}" @selected(old('to_period') === $option)>{{ $option }}</option>
+                        @endforeach
+                    </select>
+                </div>
+
+                <button type="submit"
+                        class="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-[#004ADA] hover:bg-[#003FBA] text-white text-xs sm:text-sm font-semibold rounded-xl transition-colors">
+                    Salin ke periode baru
+                </button>
+            </form>
+
+            @if ($errors->has('to_period') || $errors->has('from_period'))
+                <p class="-mt-4 mb-6 text-[11px] text-red-500">{{ $errors->first('to_period') ?: $errors->first('from_period') }}</p>
+            @endif
+        @endif
 
         <!-- Table Responsive Container -->
         <div class="overflow-x-auto">

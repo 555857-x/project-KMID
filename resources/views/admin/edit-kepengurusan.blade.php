@@ -169,9 +169,9 @@
                                 name="period" 
                                 required 
                                 class="w-full appearance-none bg-white border @error('period') border-red-400 @else border-gray-200 @enderror rounded-xl px-4 py-2.5 pr-8 text-xs sm:text-sm text-[#1F1F1F] focus:outline-none focus:border-[#004ADA] cursor-pointer">
-                            <option value="Periode 2025/2026" {{ old('period', $pengurus->period) === 'Periode 2025/2026' ? 'selected' : '' }}>Periode 2025/2026</option>
-                            <option value="Periode 2024/2025" {{ old('period', $pengurus->period) === 'Periode 2024/2025' ? 'selected' : '' }}>Periode 2024/2025</option>
-                            <option value="Periode 2023/2024" {{ old('period', $pengurus->period) === 'Periode 2023/2024' ? 'selected' : '' }}>Periode 2023/2024</option>
+                            @foreach ($periodOptions as $option)
+                                <option value="{{ $option }}" @selected(old('period', $pengurus->period) === $option)>{{ $option }}</option>
+                            @endforeach
                         </select>
                         <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-400">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

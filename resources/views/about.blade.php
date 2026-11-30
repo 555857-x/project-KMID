@@ -440,129 +440,200 @@
         </section>
 
         {{-- ============================================= --}}
-        {{-- SECTION 6: STRUKTUR KEPENGURUSAN --}}
+        {{-- SECTION 6: STRUKTUR KEPENGURUSAN (per periode) --}}
         {{-- ============================================= --}}
-        <section class="py-16 lg:py-24 relative pattern-bg overflow-hidden">
+        @php
+            $placeholderLogo = asset('images/desainKMID/Hi-fi-design/Frame 1686560879.svg');
+        @endphp
+
+        <section id="struktur" class="py-16 lg:py-24 relative pattern-bg overflow-hidden scroll-mt-24">
             <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-                <!-- Section Title -->
-                <div class="text-center mb-14 reveal-on-scroll">
-                    <h2 class="section-heading text-[#004ADA]"
-                        style="font-family: 'Plus Jakarta Sans', sans-serif; font-style: italic;">Struktur Kepengurusan
+
+                <!-- Judul -->
+                <div class="text-center mb-12 reveal-on-scroll">
+                    <h2 class="text-3xl sm:text-4xl lg:text-5xl font-extrabold uppercase tracking-tight text-[#004ADA]"
+                        style="font-family: 'Plus Jakarta Sans', sans-serif;">
+                        Struktur Kepengurusan
                     </h2>
+                    <div class="mx-auto mt-4 h-1.5 w-16 rounded-full bg-[#FEA515]"></div>
                 </div>
 
-                <!-- Dewan Pembina Komunitas -->
-                <div class="mb-12 reveal-on-scroll">
-                    <div class="flex items-center gap-3 mb-6">
-                        <svg class="w-5 h-5 text-[#004ADA]" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M19 9l-7 7-7-7" />
-                        </svg>
-                        <h3 class="text-lg font-bold text-[#1F1F1F]">Dewan Pembina Komunitas</h3>
-                    </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-6 max-w-5xl">
-                        <!-- Pembina 1 -->
-                        <div
-                            class="flex items-center gap-4 bg-white rounded-2xl p-5 shadow-md border border-slate-100 hover:shadow-lg transition-all duration-300">
-                            <div
-                                class="w-14 h-14 bg-[#E9E9E9] rounded-full flex-shrink-0 flex items-center justify-center overflow-hidden">
-                                <img src="{{ asset('images/desainKMID/Hi-fi-design/Frame 1686560880.svg') }}" alt=""
-                                    class="w-9 h-auto">
+                @if ($pembina->isEmpty() && $periods->isNotEmpty())
+                    <!-- Periode tetap bisa dipilih walau pembina kosong -->
+                    <div class="mb-6 flex justify-end reveal-on-scroll">
+                        @if ($periods->isNotEmpty())
+                            <form method="GET" action="{{ route('about') }}#struktur"
+                                  class="flex items-center gap-2 sm:gap-3 shrink-0">
+                                <label for="periode" class="hidden sm:inline text-sm font-semibold text-[#404040] whitespace-nowrap">Lihat periode</label>
+                                <div class="relative w-[170px] sm:w-[200px]">
+                                    <select id="periode" name="periode" onchange="this.form.submit()" aria-label="Lihat periode"
+                                            class="w-full appearance-none bg-white border border-slate-200 rounded-xl pl-4 pr-10 py-2.5 text-sm font-semibold text-[#1F1F1F] shadow-sm cursor-pointer hover:border-[#004ADA] focus:outline-none focus:border-[#004ADA] focus:ring-2 focus:ring-blue-100 transition-colors">
+                                        @foreach ($periods as $period)
+                                            <option value="{{ \App\Models\Kepengurusan::startYearOf($period) }}" @selected($period === $selectedPeriod)>
+                                                {{ $period }}
+                                            </option>
+                                        @endforeach
+                                    </select>
+                                    <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#004ADA]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+                                    </svg>
+                                </div>
+                                <noscript>
+                                    <button type="submit" class="px-4 py-2.5 bg-[#004ADA] text-white text-sm font-semibold rounded-xl">Tampilkan</button>
+                                </noscript>
+                            </form>
+                        @endif
+                    </div>
+                @endif
+
+                @if ($pembina->isEmpty() && $bph->isEmpty() && $kadiv->isEmpty())
+                    <!-- Kosong -->
+                    <div class="max-w-xl mx-auto text-center bg-white rounded-2xl border border-slate-100 shadow-sm p-10">
+                        <img src="{{ $placeholderLogo }}" alt="" class="w-14 h-14 rounded-xl mx-auto mb-4">
+                        <p class="font-semibold text-[#1F1F1F]">Struktur kepengurusan belum dipublikasikan.</p>
+                        <p class="mt-1 text-sm text-[#707070]">Data akan tampil setelah admin mempublikasikannya.</p>
+                    </div>
+                @endif
+
+                <!-- Pembina Komunitas -->
+                @if ($pembina->isNotEmpty())
+                    <div class="mb-12 reveal-on-scroll">
+                        <div class="flex items-center justify-between gap-4 mb-6">
+                            <div class="flex items-center gap-3 min-w-0">
+                                <svg class="w-5 h-5 text-[#004ADA] shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3 3 8h18l-9-5ZM5 10v8M9.5 10v8M14.5 10v8M19 10v8M3 21h18" />
+                                </svg>
+                                <h3 class="text-lg sm:text-xl font-bold text-[#1F1F1F]">Pembina Komunitas</h3>
                             </div>
-                            <div>
-                                <span
-                                    class="inline-block bg-blue-50 text-[#004ADA] text-[9px] font-semibold px-2 py-0.5 rounded-full mb-1">Dosen
-                                    Pembina Utama</span>
-                                <h4 class="font-bold text-sm text-[#1F1F1F]">Dr. Ir. Mardhani Prasetyo, M.Eng.</h4>
-                                <p class="text-xs text-[#707070]">Departemen Teknik Elektro & Teknologi Informasi,
-                                    Fakultas Teknik</p>
-                            </div>
+                            @if ($periods->isNotEmpty())
+                                <form method="GET" action="{{ route('about') }}#struktur"
+                                      class="flex items-center gap-2 sm:gap-3 shrink-0">
+                                    <label for="periode" class="hidden sm:inline text-sm font-semibold text-[#404040] whitespace-nowrap">Lihat periode</label>
+                                    <div class="relative w-[170px] sm:w-[200px]">
+                                        <select id="periode" name="periode" onchange="this.form.submit()" aria-label="Lihat periode"
+                                                class="w-full appearance-none bg-white border border-slate-200 rounded-xl pl-4 pr-10 py-2.5 text-sm font-semibold text-[#1F1F1F] shadow-sm cursor-pointer hover:border-[#004ADA] focus:outline-none focus:border-[#004ADA] focus:ring-2 focus:ring-blue-100 transition-colors">
+                                            @foreach ($periods as $period)
+                                                <option value="{{ \App\Models\Kepengurusan::startYearOf($period) }}" @selected($period === $selectedPeriod)>
+                                                    {{ $period }}
+                                                </option>
+                                            @endforeach
+                                        </select>
+                                        <svg class="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-[#004ADA]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+                                            <path stroke-linecap="round" stroke-linejoin="round" d="m6 9 6 6 6-6" />
+                                        </svg>
+                                    </div>
+                                    <noscript>
+                                        <button type="submit" class="px-4 py-2.5 bg-[#004ADA] text-white text-sm font-semibold rounded-xl">Tampilkan</button>
+                                    </noscript>
+                                </form>
+                            @endif
                         </div>
 
-                        <!-- Pembina 2 -->
-                        <div
-                            class="flex items-center gap-4 bg-white rounded-2xl p-5 shadow-md border border-slate-100 hover:shadow-lg transition-all duration-300">
-                            <div
-                                class="w-14 h-14 bg-[#E9E9E9] rounded-full flex-shrink-0 flex items-center justify-center overflow-hidden">
-                                <img src="{{ asset('images/desainKMID/Hi-fi-design/Frame 1686560880.svg') }}" alt=""
-                                    class="w-9 h-auto">
-                            </div>
-                            <div>
-                                <span
-                                    class="inline-block bg-orange-100 text-[#9A5B00] text-[9px] font-semibold px-2 py-0.5 rounded-full mb-1">Penasihat
-                                    Kemahasiswaan</span>
-                                <h4 class="font-bold text-sm text-[#1F1F1F]">Tariq Hifzhillah, S.Kom., M.Cs.</h4>
-                                <p class="text-xs text-[#707070]">Subdirektorat Kreativitas Mahasiswa, Ditmawa UGM</p>
-                            </div>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                            @foreach ($pembina as $person)
+                                <div class="flex items-center gap-4 bg-white rounded-2xl p-5 shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300">
+                                    <div class="w-16 h-16 bg-[#E9E9E9] rounded-full flex-shrink-0 flex items-center justify-center overflow-hidden">
+                                        @if ($person->photo_url)
+                                            <img src="{{ asset($person->photo_url) }}" alt="{{ $person->name }}" class="w-full h-full object-cover">
+                                        @else
+                                            <img src="{{ $placeholderLogo }}" alt="" class="w-full h-full object-cover">
+                                        @endif
+                                    </div>
+                                    <div class="min-w-0">
+                                        <span class="inline-block text-[10px] font-semibold px-2.5 py-0.5 rounded-full mb-1.5
+                                                     {{ $loop->first ? 'bg-blue-50 text-[#004ADA]' : 'bg-orange-100 text-[#9A5B00]' }}">
+                                            {{ $person->position }}
+                                        </span>
+                                        <h4 class="font-bold text-base text-[#1F1F1F] leading-snug">{{ $person->name }}</h4>
+                                        @if ($person->department)
+                                            <p class="text-xs text-[#707070] mt-0.5">{{ $person->department }}</p>
+                                        @endif
+                                    </div>
+                                </div>
+                            @endforeach
                         </div>
                     </div>
-                </div>
+                @endif
 
                 <!-- Badan Pengurus Harian (BPH) -->
-                <div class="mb-12 reveal-on-scroll">
-                    <div class="flex items-center gap-3 mb-6">
-                        <svg class="w-5 h-5 text-[#004ADA]" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M19 9l-7 7-7-7" />
-                        </svg>
-                        <h3 class="text-lg font-bold text-[#1F1F1F]">Badan Pengurus Harian (BPH)</h3>
-                    </div>
+                @if ($bph->isNotEmpty())
+                    <div class="mb-12 reveal-on-scroll">
+                        <div class="flex items-center gap-3 mb-6">
+                            <svg class="w-5 h-5 text-[#004ADA]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                <circle cx="12" cy="9" r="6" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="m12 6.5.8 1.6 1.7.2-1.2 1.2.3 1.7-1.6-.8-1.6.8.3-1.7-1.2-1.2 1.7-.2.8-1.6ZM8.5 14l-1.5 7 5-2.5 5 2.5-1.5-7" />
+                            </svg>
+                            <h3 class="text-lg sm:text-xl font-bold text-[#1F1F1F]">Badan Pengurus Harian (BPH)</h3>
+                        </div>
 
-                    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
-                        @php
-                            $bphMembers = [
-                                ['name' => 'Ahmad Tariq Hifzhillah', 'role' => 'Ketua Umum', 'study' => 'Teknologi Informasi 2021 • Fakultas Teknik', 'email' => 'farhan.rayyan@mail.ugm.ac.id'],
-                                ['name' => 'Ahmad Tariq Hifzhillah', 'role' => 'Wakil Ketua Umum', 'study' => 'Ilmu Komputer 2021 • FMIPA', 'email' => 'adinda.putri@mail.ugm.ac.id'],
-                                ['name' => 'Ahmad Tariq Hifzhillah', 'role' => 'Sekretaris Jenderal', 'study' => 'Manajemen Kebijakan Publik 2022 • FISIPOL', 'email' => 'nadhira.alia@mail.ugm.ac.id'],
-                                ['name' => 'Ahmad Tariq Hifzhillah', 'role' => 'Bendahara Umum', 'study' => 'Akuntansi 2022 • Fakultas Ekonomika dan Bisnis', 'email' => 'bagus.dwi@mail.ugm.ac.id'],
-                            ];
-                        @endphp
-
-                        @foreach ($bphMembers as $member)
-                            <div
-                                class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300">
-                                <div class="w-full aspect-[1.15/1] bg-[#C9C9C9] rounded-lg mb-3"></div>
-                                <span
-                                    class="inline-block bg-blue-50 text-[#004ADA] text-[9px] font-semibold px-2 py-1 rounded-md mb-2">{{ $member['role'] }}</span>
-                                <h4 class="font-bold text-sm text-[#1F1F1F] leading-tight">{{ $member['name'] }}</h4>
-                                <p class="mt-1 text-[10px] leading-snug text-[#707070]">{{ $member['study'] }}</p>
-                                <p class="mt-1 break-all text-[9px] text-[#707070]">{{ $member['email'] }}</p>
-                            </div>
-                        @endforeach
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                            @foreach ($bph as $person)
+                                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300">
+                                    <div class="w-full aspect-[1.27/1] bg-[#E9E9E9] rounded-xl mb-4 flex items-center justify-center overflow-hidden">
+                                        @if ($person->photo_url)
+                                            <img src="{{ asset($person->photo_url) }}" alt="{{ $person->name }}" class="w-full h-full object-cover">
+                                        @else
+                                            <img src="{{ $placeholderLogo }}" alt="" class="w-full h-full object-cover">
+                                        @endif
+                                    </div>
+                                    <span class="inline-block bg-[#004ADA] text-white text-[10px] font-semibold px-2.5 py-1 rounded-md mb-2">
+                                        {{ $person->position }}
+                                    </span>
+                                    <h4 class="font-bold text-base text-[#1F1F1F] leading-tight">{{ $person->name }}</h4>
+                                    @if ($person->department)
+                                        <p class="mt-1 text-xs leading-snug text-[#707070]">{{ $person->department }}</p>
+                                    @endif
+                                    @if ($person->email)
+                                        <a href="mailto:{{ $person->email }}" class="mt-2 flex items-center gap-2 text-[11px] font-medium text-[#404040] hover:text-[#004ADA] break-all">
+                                            <svg class="w-3.5 h-3.5 flex-shrink-0" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                                <rect x="3" y="5" width="18" height="14" rx="2" />
+                                                <path stroke-linecap="round" stroke-linejoin="round" d="m3 7 9 6 9-6" />
+                                            </svg>
+                                            {{ $person->email }}
+                                        </a>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
-                </div>
+                @endif
 
                 <!-- Kepala Divisi -->
-                <div class="reveal-on-scroll">
-                    <div class="flex items-center gap-3 mb-6">
-                        <svg class="w-5 h-5 text-[#004ADA]" fill="currentColor" viewBox="0 0 24 24">
-                            <path d="M19 9l-7 7-7-7" />
-                        </svg>
-                        <h3 class="text-lg font-bold text-[#1F1F1F]">Kepala Divisi</h3>
-                    </div>
+                @if ($kadiv->isNotEmpty())
+                    <div class="reveal-on-scroll">
+                        <div class="flex items-center gap-3 mb-6">
+                            <svg class="w-5 h-5 text-[#004ADA]" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+                                <rect x="9" y="3" width="6" height="5" rx="1" />
+                                <rect x="3" y="16" width="6" height="5" rx="1" />
+                                <rect x="15" y="16" width="6" height="5" rx="1" />
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M12 8v4M6 16v-4h12v4" />
+                            </svg>
+                            <h3 class="text-lg sm:text-xl font-bold text-[#1F1F1F]">Kepala Divisi</h3>
+                        </div>
 
-                    <div class="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-5">
-                        @php
-                            $divisionHeads = [
-                                ['name' => 'Ahmad Tariq Hifzhillah', 'role' => 'Kadiv UI/UX & Product', 'study' => 'Teknologi Rekayasa Perangkat Lunak 2022 • Sekolah Vokasi', 'detail' => 'Mengampu 24 Desainer Aktif'],
-                                ['name' => 'Ahmad Tariq Hifzhillah', 'role' => 'Kadiv Software & Cloud', 'study' => 'Ilmu Komputer 2021 • FMIPA', 'detail' => 'Mengampu 32 Engineers'],
-                                ['name' => 'Ahmad Tariq Hifzhillah', 'role' => 'Kadiv Riset & EdTech', 'study' => 'Teknologi Informasi 2022 • Fakultas Teknik', 'detail' => 'Mengampu 36 Riset Delegasi'],
-                                ['name' => 'Ahmad Tariq Hifzhillah', 'role' => 'Kadiv Kemitraan & PR', 'study' => 'Ilmu Komunikasi 2022 • FISIPOL', 'detail' => 'Mengampu 18 Publikasi & Liaison'],
-                            ];
-                        @endphp
-
-                        @foreach ($divisionHeads as $head)
-                            <div
-                                class="bg-white rounded-xl p-3 shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300">
-                                <div class="w-full aspect-[1.15/1] bg-[#C9C9C9] rounded-lg mb-3"></div>
-                                <span
-                                    class="inline-block bg-blue-50 text-[#004ADA] text-[9px] font-semibold px-2 py-1 rounded-md mb-2">{{ $head['role'] }}</span>
-                                <h4 class="font-bold text-sm text-[#1F1F1F] leading-tight">{{ $head['name'] }}</h4>
-                                <p class="mt-1 text-[10px] leading-snug text-[#707070]">{{ $head['study'] }}</p>
-                                <p class="mt-1 text-[10px] text-[#707070]">{{ $head['detail'] }}</p>
-                            </div>
-                        @endforeach
+                        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
+                            @foreach ($kadiv as $person)
+                                <div class="bg-white rounded-2xl p-4 shadow-sm border border-slate-100 hover:shadow-lg transition-all duration-300">
+                                    <div class="w-full aspect-[1.38/1] bg-[#E9E9E9] rounded-xl mb-4 flex items-center justify-center overflow-hidden">
+                                        @if ($person->photo_url)
+                                            <img src="{{ asset($person->photo_url) }}" alt="{{ $person->name }}" class="w-full h-full object-cover">
+                                        @else
+                                            <img src="{{ $placeholderLogo }}" alt="" class="w-full h-full object-cover">
+                                        @endif
+                                    </div>
+                                    <span class="inline-block bg-blue-50 text-[#004ADA] text-[10px] font-semibold px-2.5 py-1 rounded-md mb-2">
+                                        {{ $person->position }}
+                                    </span>
+                                    <h4 class="font-bold text-base text-[#1F1F1F] leading-tight">{{ $person->name }}</h4>
+                                    @if ($person->department)
+                                        <p class="mt-1 text-xs leading-snug text-[#707070]">{{ $person->department }}</p>
+                                    @endif
+                                </div>
+                            @endforeach
+                        </div>
                     </div>
-                </div>
+                @endif
             </div>
         </section>
     </main>
