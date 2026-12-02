@@ -913,8 +913,7 @@
                 stepC?.classList.remove('hidden');
             }
 
-            @if($hasRegistered && !$isBerkasDiterima)
-            // Realtime polling untuk mendeteksi persetujuan (ACC) berkas oleh Admin secara instan
+            @if($hasRegistered && !in_array($pendaftar->status, ['Lolos Wawancara', 'Diterima'], true))
             const checkStatusInterval = setInterval(() => {
                 fetch("{{ route('open-recruitment.check-status') }}", {
                     headers: {
@@ -924,9 +923,11 @@
                 })
                 .then(res => res.json())
                 .then(data => {
-                    if (data && data.isBerkasDiterima) {
+                    if (data && data.showPassedPage) {
                         clearInterval(checkStatusInterval);
-                        // Langsung alihkan ke halaman jadwal wawancara seketika di-ACC Admin
+                        window.location.href = "{{ route('pendaftar.lolos') }}";
+                    } else if (data && data.isBerkasDiterima && !urlParams.has('tab')) {
+                        clearInterval(checkStatusInterval);
                         window.location.href = "{{ route('open-recruitment', ['tab' => 'wawancara']) }}";
                     }
                 })

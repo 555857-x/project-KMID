@@ -24,6 +24,7 @@ class Pendaftar extends Model
         'motivation',
         'interview_date',
         'interview_time',
+        'commitment_letter_path',
     ];
 
     public const STATUS_AWAL = 'Mendaftar';

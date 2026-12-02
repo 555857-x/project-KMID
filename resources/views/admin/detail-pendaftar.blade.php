@@ -178,6 +178,44 @@
                 </div>
             </div>
 
+            <!-- Card: Surat Komitmen -->
+            <div class="bg-white rounded-[24px] sm:rounded-[28px] p-6 sm:p-8 shadow-[0_10px_35px_rgba(0,0,0,0.03)] border border-gray-100/90">
+                <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-[#1F1F1F]">Surat komitmen</h3>
+                        <p class="mt-1 text-xs text-[#707070]">
+                            {{ $pendaftar->commitment_letter_path ? 'Surat sudah dikirim oleh pendaftar.' : 'Pendaftar belum mengirim surat komitmen.' }}
+                        </p>
+                    </div>
+                    @if($pendaftar->commitment_letter_path)
+                        <a href="{{ route($routePrefix . 'komitmen', $pendaftar->id) }}" target="_blank" rel="noopener noreferrer" class="inline-flex items-center justify-center gap-2 rounded-xl bg-[#004ADA] px-4 py-2.5 text-xs font-semibold text-white transition-colors hover:bg-[#003FBA]">
+                            Buka surat komitmen
+                            <svg class="h-4 w-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"/>
+                            </svg>
+                        </a>
+                    @endif
+                </div>
+
+                @if($pendaftar->commitment_letter_path && $commitmentLetterMimeType === 'application/pdf')
+                    <iframe
+                        src="{{ route($routePrefix . 'komitmen', $pendaftar->id) }}"
+                        title="Surat komitmen {{ $pendaftar->name }}"
+                        class="mt-5 h-[32rem] w-full rounded-xl border border-gray-200"
+                    ></iframe>
+                @elseif($pendaftar->commitment_letter_path && in_array($commitmentLetterMimeType, ['image/jpeg', 'image/png'], true))
+                    <img
+                        src="{{ route($routePrefix . 'komitmen', $pendaftar->id) }}"
+                        alt="Surat komitmen {{ $pendaftar->name }}"
+                        class="mt-5 max-h-[32rem] w-full rounded-xl border border-gray-200 bg-gray-50 object-contain"
+                    >
+                @elseif($pendaftar->commitment_letter_path)
+                    <p class="mt-4 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs text-amber-800">
+                        Format surat tidak dapat ditampilkan. Gunakan tombol untuk membuka file.
+                    </p>
+                @endif
+            </div>
+
             <!-- Card 3: Riwayat Perubahan Status -->
             <div class="bg-white rounded-[24px] sm:rounded-[28px] p-6 sm:p-8 shadow-[0_10px_35px_rgba(0,0,0,0.03)] border border-gray-100/90">
                 <div class="flex items-center gap-2 mb-6">
@@ -377,7 +415,7 @@
     <div class="bg-white rounded-[24px] max-w-md w-full p-6 shadow-2xl border border-gray-100">
         <h3 class="text-lg font-bold text-[#1F1F1F] mb-2">Loloskan Wawancara?</h3>
         <p class="text-xs text-[#707070] leading-relaxed mb-6">
-            {{ $pendaftar->name }} akan dipindahkan ke status <strong>Lolos Wawancara</strong>.
+            {{ $pendaftar->name }} akan dipindahkan ke status <strong>Lolos Wawancara</strong> dan diarahkan ke halaman pengunduhan serta pengumpulan surat komitmen.
         </p>
         <div class="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
             <button type="button" onclick="closeLolosWawancaraModal()" class="px-4 py-2 border border-gray-200 rounded-xl text-xs font-medium text-[#707070] hover:text-[#1F1F1F] hover:bg-gray-50 transition-colors">

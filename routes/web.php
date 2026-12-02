@@ -10,6 +10,7 @@ use App\Http\Controllers\OtpAuthController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PendaftarController;
 use App\Http\Controllers\PengaturanPendaftaranController;
+use App\Http\Controllers\SuratKomitmenController;
 use App\Models\JadwalWawancara;
 use App\Models\Pendaftar;
 use App\Models\PengaturanPendaftaran;
@@ -140,6 +141,10 @@ Route::get('/open-recruitment', function () {
         ->orWhere('name', $user->name)
         ->first();
 
+    if ($user->role === 'pendaftar' && $pendaftar && in_array($pendaftar->status, ['Lolos Wawancara', 'Diterima'], true)) {
+        return redirect()->route('pendaftar.lolos');
+    }
+
     if (! $pendaftar && ($user->isAdmin() || $user->role === 'admin')) {
         $pendaftar = Pendaftar::firstOrCreate(
             ['email' => $user->email],
@@ -202,10 +207,18 @@ Route::get('/open-recruitment/check-status', function () {
         'hasRegistered' => ! empty($pendaftar),
         'status' => $status,
         'isBerkasDiterima' => $isBerkasDiterima,
+        'showPassedPage' => $user->role === 'pendaftar'
+            && in_array($status, ['Lolos Wawancara', 'Diterima'], true),
         'interview_date' => $pendaftar->interview_date ?? null,
         'interview_time' => $pendaftar->interview_time ?? null,
     ]);
 })->name('open-recruitment.check-status');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/lolos', [SuratKomitmenController::class, 'show'])->name('pendaftar.lolos');
+    Route::post('/lolos/surat-komitmen', [SuratKomitmenController::class, 'upload'])
+        ->name('pendaftar.komitmen.upload');
+});
 
 Route::post('/open-recruitment', function (Request $request) {
     if (! Auth::check()) {
@@ -418,6 +431,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/kelola-akun/tambah', [PendaftarController::class, 'create'])->name('pendaftar.create');
     Route::post('/kelola-akun/tambah', [PendaftarController::class, 'store'])->name('pendaftar.store');
     Route::post('/kelola-akun/{pendaftar}/status', [PendaftarController::class, 'updateStatus'])->name('pendaftar.status');
+    Route::get('/kelola-akun/{pendaftar}/surat-komitmen', [SuratKomitmenController::class, 'showUploadedLetter'])->name('pendaftar.komitmen');
 
     Route::get('/jadwal-wawancara', [JadwalWawancaraController::class, 'index'])->name('pendaftar.wawancara');
     Route::get('/jadwal-wawancara/tambah', [JadwalWawancaraController::class, 'create'])->name('pendaftar.tambah-jadwal');
@@ -479,6 +493,7 @@ Route::prefix('staff')->name('staff.')->middleware(['auth', 'role:staff'])->grou
     Route::get('/kelola-akun/tambah', [PendaftarController::class, 'create'])->name('pendaftar.create');
     Route::post('/kelola-akun/tambah', [PendaftarController::class, 'store'])->name('pendaftar.store');
     Route::post('/kelola-akun/{pendaftar}/status', [PendaftarController::class, 'updateStatus'])->name('pendaftar.status');
+    Route::get('/kelola-akun/{pendaftar}/surat-komitmen', [SuratKomitmenController::class, 'showUploadedLetter'])->name('pendaftar.komitmen');
 
     Route::get('/jadwal-wawancara', [JadwalWawancaraController::class, 'index'])->name('pendaftar.wawancara');
     Route::get('/jadwal-wawancara/tambah', [JadwalWawancaraController::class, 'create'])->name('pendaftar.tambah-jadwal');
