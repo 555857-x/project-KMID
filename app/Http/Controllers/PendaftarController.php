@@ -6,6 +6,7 @@ use App\Models\Pendaftar;
 use App\Models\User;
 use App\Rules\UgmEmail;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 
 class PendaftarController extends Controller
 {
@@ -20,7 +21,7 @@ class PendaftarController extends Controller
         if ($search = $request->input('search')) {
             $query->where(function ($q) use ($search) {
                 $q->where('name', 'like', "%{$search}%")
-                  ->orWhere('nim', 'like', "%{$search}%");
+                    ->orWhere('nim', 'like', "%{$search}%");
             });
         }
 
@@ -87,7 +88,7 @@ class PendaftarController extends Controller
         }
 
         $role = $validated['role'] ?? 'pendaftar';
-        $plainPassword = !empty($validated['password']) ? $validated['password'] : 'password123';
+        $plainPassword = ! empty($validated['password']) ? $validated['password'] : 'password123';
 
         $pendaftar = Pendaftar::create([
             'name' => $validated['name'],
@@ -142,11 +143,15 @@ class PendaftarController extends Controller
         if ($request->filled('id')) {
             $pendaftar = Pendaftar::find($request->id);
         }
-        if (!$pendaftar) {
+        if (! $pendaftar) {
             $pendaftar = Pendaftar::first();
         }
 
-        return view('admin.detail-pendaftar', compact('pendaftar'));
+        $commitmentLetterMimeType = $pendaftar?->commitment_letter_path
+            ? Storage::disk('local')->mimeType($pendaftar->commitment_letter_path)
+            : null;
+
+        return view('admin.detail-pendaftar', compact('pendaftar', 'commitmentLetterMimeType'));
     }
 
     /**
@@ -162,6 +167,6 @@ class PendaftarController extends Controller
             'status' => $request->status,
         ]);
 
-        return back()->with('success', 'Status pendaftar ' . $pendaftar->name . ' berhasil diubah menjadi ' . $request->status . '.');
+        return back()->with('success', 'Status pendaftar '.$pendaftar->name.' berhasil diubah menjadi '.$request->status.'.');
     }
 }

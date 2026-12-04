@@ -9,8 +9,11 @@ use App\Http\Controllers\KepengurusanController;
 use App\Http\Controllers\OtpAuthController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PendaftarController;
+use App\Http\Controllers\PengaturanPendaftaranController;
+use App\Http\Controllers\SuratKomitmenController;
 use App\Models\JadwalWawancara;
 use App\Models\Pendaftar;
+use App\Models\PengaturanPendaftaran;
 use App\Rules\UgmEmail;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -138,6 +141,10 @@ Route::get('/open-recruitment', function () {
         ->orWhere('name', $user->name)
         ->first();
 
+    if ($user->role === 'pendaftar' && $pendaftar && in_array($pendaftar->status, ['Lolos Wawancara', 'Diterima'], true)) {
+        return redirect()->route('pendaftar.lolos');
+    }
+
     if (! $pendaftar && ($user->isAdmin() || $user->role === 'admin')) {
         $pendaftar = Pendaftar::firstOrCreate(
             ['email' => $user->email],
@@ -165,7 +172,10 @@ Route::get('/open-recruitment', function () {
         return $slot->tanggal ? $slot->tanggal->format('Y-m-d') : 'unknown';
     });
 
-    return view('open-recruitment', compact('pendaftar', 'availableSlots', 'slotsByDate'));
+    $pengaturan = PengaturanPendaftaran::current();
+    $periodeBerlangsung = $pengaturan->isBerlangsung();
+
+    return view('open-recruitment', compact('pendaftar', 'availableSlots', 'slotsByDate', 'pengaturan', 'periodeBerlangsung'));
 })->name('open-recruitment');
 
 Route::get('/open-recruitment/check-status', function () {
@@ -197,10 +207,18 @@ Route::get('/open-recruitment/check-status', function () {
         'hasRegistered' => ! empty($pendaftar),
         'status' => $status,
         'isBerkasDiterima' => $isBerkasDiterima,
+        'showPassedPage' => $user->role === 'pendaftar'
+            && in_array($status, ['Lolos Wawancara', 'Diterima'], true),
         'interview_date' => $pendaftar->interview_date ?? null,
         'interview_time' => $pendaftar->interview_time ?? null,
     ]);
 })->name('open-recruitment.check-status');
+
+Route::middleware('auth')->group(function () {
+    Route::get('/lolos', [SuratKomitmenController::class, 'show'])->name('pendaftar.lolos');
+    Route::post('/lolos/surat-komitmen', [SuratKomitmenController::class, 'upload'])
+        ->name('pendaftar.komitmen.upload');
+});
 
 Route::post('/open-recruitment', function (Request $request) {
     if (! Auth::check()) {
@@ -231,6 +249,18 @@ Route::post('/open-recruitment', function (Request $request) {
     ]);
 
     $user = Auth::user();
+    $pengaturan = PengaturanPendaftaran::current();
+    $existing = Pendaftar::where('email', $user->email)->first();
+
+    // Daftar baru atau ubah data hanya selama periode pendaftaran berlangsung.
+    if ($existing ? ! $existing->bisaDiubah($pengaturan) : ! $pengaturan->isBerlangsung()) {
+        $pesan = $existing && $pengaturan->isBerlangsung()
+            ? 'Berkasmu sudah diproses admin, data pendaftaran tidak bisa diubah lagi.'
+            : ($pengaturan->alasanTutup() ?? 'Pendaftaran tidak bisa diubah.');
+
+        return redirect()->route('open-recruitment')->withErrors(['pendaftaran' => $pesan]);
+    }
+
     $cvPath = null;
     if ($request->hasFile('file_cv') && $request->file('file_cv')->isValid()) {
         $file = $request->file('file_cv');
@@ -270,7 +300,6 @@ Route::post('/open-recruitment', function (Request $request) {
         $data['portfolio_url'] = $portoPath;
     }
 
-    $existing = Pendaftar::where('email', $user->email)->first();
     if ($existing) {
         $existing->update($data);
     } else {
@@ -281,6 +310,34 @@ Route::post('/open-recruitment', function (Request $request) {
 
     return redirect()->route('open-recruitment')->with('success', 'Pendaftaran Oprec KMID berhasil dikirim! Berkas Anda sedang menunggu peninjauan dan persetujuan dari Admin.');
 })->name('open-recruitment.store');
+
+Route::delete('/open-recruitment', function () {
+    if (! Auth::check()) {
+        return redirect()->route('login');
+    }
+
+    $pendaftar = Pendaftar::where('email', Auth::user()->email)->first();
+    if (! $pendaftar) {
+        return redirect()->route('open-recruitment');
+    }
+
+    if (! $pendaftar->bisaDiubah()) {
+        return redirect()->route('open-recruitment')->withErrors([
+            'pendaftaran' => 'Pendaftaran tidak bisa dibatalkan karena periode sudah ditutup atau berkas sudah diproses admin.',
+        ]);
+    }
+
+    // Lepas slot wawancara dan hapus berkas yang diunggah.
+    JadwalWawancara::where('pendaftar_id', $pendaftar->id)->update(['status' => 'Tersedia', 'pendaftar_id' => null]);
+    foreach ([$pendaftar->cv_url, $pendaftar->portfolio_url] as $path) {
+        if ($path && str_starts_with($path, 'uploads/') && is_file(public_path($path))) {
+            @unlink(public_path($path));
+        }
+    }
+    $pendaftar->delete();
+
+    return redirect()->route('open-recruitment')->with('success', 'Pendaftaran kamu sudah dibatalkan. Kamu bisa mendaftar lagi selama periode pendaftaran masih dibuka.');
+})->name('open-recruitment.cancel');
 
 Route::post('/open-recruitment/jadwal-wawancara', function (Request $request) {
     if (! Auth::check()) {
@@ -374,6 +431,7 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/kelola-akun/tambah', [PendaftarController::class, 'create'])->name('pendaftar.create');
     Route::post('/kelola-akun/tambah', [PendaftarController::class, 'store'])->name('pendaftar.store');
     Route::post('/kelola-akun/{pendaftar}/status', [PendaftarController::class, 'updateStatus'])->name('pendaftar.status');
+    Route::get('/kelola-akun/{pendaftar}/surat-komitmen', [SuratKomitmenController::class, 'showUploadedLetter'])->name('pendaftar.komitmen');
 
     Route::get('/jadwal-wawancara', [JadwalWawancaraController::class, 'index'])->name('pendaftar.wawancara');
     Route::get('/jadwal-wawancara/tambah', [JadwalWawancaraController::class, 'create'])->name('pendaftar.tambah-jadwal');
@@ -381,9 +439,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::delete('/jadwal-wawancara/{jadwal}', [JadwalWawancaraController::class, 'destroy'])->name('pendaftar.destroy-jadwal');
     Route::post('/jadwal-wawancara/{jadwal}/assign', [JadwalWawancaraController::class, 'assignPendaftar'])->name('pendaftar.assign-jadwal');
 
-    Route::get('/pengaturan-pendaftaran', function () {
-        return view('admin.pengaturan-pendaftaran');
-    })->name('pendaftar.pengaturan');
+    Route::get('/pengaturan-pendaftaran', [PengaturanPendaftaranController::class, 'edit'])->name('pendaftar.pengaturan');
+    Route::put('/pengaturan-pendaftaran', [PengaturanPendaftaranController::class, 'update'])->name('pendaftar.pengaturan.update');
 
     Route::get('/kepengurusan', [KepengurusanController::class, 'index'])->name('kepengurusan');
     Route::post('/kepengurusan/salin-periode', [KepengurusanController::class, 'duplicatePeriod'])->name('kepengurusan.duplicate');
@@ -436,6 +493,7 @@ Route::prefix('staff')->name('staff.')->middleware(['auth', 'role:staff'])->grou
     Route::get('/kelola-akun/tambah', [PendaftarController::class, 'create'])->name('pendaftar.create');
     Route::post('/kelola-akun/tambah', [PendaftarController::class, 'store'])->name('pendaftar.store');
     Route::post('/kelola-akun/{pendaftar}/status', [PendaftarController::class, 'updateStatus'])->name('pendaftar.status');
+    Route::get('/kelola-akun/{pendaftar}/surat-komitmen', [SuratKomitmenController::class, 'showUploadedLetter'])->name('pendaftar.komitmen');
 
     Route::get('/jadwal-wawancara', [JadwalWawancaraController::class, 'index'])->name('pendaftar.wawancara');
     Route::get('/jadwal-wawancara/tambah', [JadwalWawancaraController::class, 'create'])->name('pendaftar.tambah-jadwal');
@@ -443,7 +501,6 @@ Route::prefix('staff')->name('staff.')->middleware(['auth', 'role:staff'])->grou
     Route::delete('/jadwal-wawancara/{jadwal}', [JadwalWawancaraController::class, 'destroy'])->name('pendaftar.destroy-jadwal');
     Route::post('/jadwal-wawancara/{jadwal}/assign', [JadwalWawancaraController::class, 'assignPendaftar'])->name('pendaftar.assign-jadwal');
 
-    Route::get('/pengaturan-pendaftaran', function () {
-        return view('admin.pengaturan-pendaftaran');
-    })->name('pendaftar.pengaturan');
+    Route::get('/pengaturan-pendaftaran', [PengaturanPendaftaranController::class, 'edit'])->name('pendaftar.pengaturan');
+    Route::put('/pengaturan-pendaftaran', [PengaturanPendaftaranController::class, 'update'])->name('pendaftar.pengaturan.update');
 });

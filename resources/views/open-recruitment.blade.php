@@ -2,6 +2,12 @@
     $isAdmin = auth()->check() && (auth()->user()->role === 'admin' || auth()->user()->role === 'staff');
     $isBerkasDiterima = ($pendaftar && in_array($pendaftar->status, ['Lolos Berkas', 'Lolos Wawancara', 'Diterima'])) || $isAdmin;
     $hasRegistered = !empty($pendaftar);
+    $pengaturan = $pengaturan ?? \App\Models\PengaturanPendaftaran::current();
+    $periodeBerlangsung = $periodeBerlangsung ?? $pengaturan->isBerlangsung();
+    $bisaUbah = $hasRegistered && $pendaftar->bisaDiubah($pengaturan);
+    // Form terkunci: sudah daftar tapi tidak bisa diubah, atau belum daftar dan periode tidak berlangsung.
+    $formTerkunci = $hasRegistered ? ! $bisaUbah : ! $periodeBerlangsung;
+    $batasUbah = $pengaturan->tanggalSelesaiLabel();
     $activeTab = request('tab', ($isBerkasDiterima ? 'wawancara' : 'pendaftaran'));
 
     // Tentukan langkah awal formulir pendaftaran
@@ -246,7 +252,7 @@
 
                         @if (isset($errors) && $errors->any())
                             <div class="mb-6 p-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl text-xs sm:text-sm">
-                                <p class="font-bold mb-1">Periksa kembali data yang dimasukkan:</p>
+                                <p class="font-bold mb-1">{{ $errors->has('pendaftaran') ? 'Tidak bisa diproses:' : 'Periksa kembali data yang dimasukkan:' }}</p>
                                 <ul class="list-disc list-inside space-y-0.5">
                                     @foreach ($errors->all() as $error)
                                         <li>{{ $error }}</li>
@@ -292,18 +298,28 @@
                                     </button>
                                 </div>
                             @elseif ($hasRegistered)
-                                <div class="mt-5 p-3.5 sm:p-4 bg-amber-50/70 border border-amber-200/70 rounded-xl flex items-center justify-between gap-3 text-xs">
-                                    <div class="flex items-center gap-2.5 text-amber-900">
-                                        <svg class="w-4 h-4 text-amber-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <div class="mt-5 p-3.5 sm:p-4 bg-amber-50/70 border border-amber-200/70 rounded-xl flex items-start sm:items-center justify-between gap-3 text-xs">
+                                    <div class="flex items-start gap-2.5 text-amber-900">
+                                        <svg class="w-4 h-4 text-amber-600 shrink-0 mt-px" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
                                         </svg>
-                                        <span>
-                                            <strong class="font-semibold text-amber-950">Berkas Terkirim:</strong> Menunggu peninjauan Admin. Bagian jadwal wawancara akan aktif setelah berkas di-ACC.
-                                        </span>
+                                        <div class="space-y-1 leading-relaxed">
+                                            <p><strong class="font-semibold text-amber-950">Berkas Terkirim:</strong> Menunggu peninjauan Admin. Jadwal wawancara aktif setelah berkas di-ACC.</p>
+                                            @if ($bisaUbah)
+                                                <p class="text-amber-800/90">Masih bisa diubah atau dibatalkan{{ $batasUbah ? ' sampai '.$batasUbah : ' selama periode pendaftaran' }}.</p>
+                                            @else
+                                                <p class="text-amber-800/90">{{ $periodeBerlangsung ? 'Berkas sudah diproses admin, data tidak bisa diubah lagi.' : 'Periode pendaftaran sudah ditutup, data tidak bisa diubah.' }}</p>
+                                            @endif
+                                        </div>
                                     </div>
                                     <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-amber-200/70 text-amber-900 shrink-0">
-                                        Status: {{ $pendaftar->status ?? 'Mendaftar' }}
+                                        {{ $pendaftar->status ?? 'Mendaftar' }}
                                     </span>
+                                </div>
+                            @elseif (! $periodeBerlangsung)
+                                <div class="mt-5 p-3 sm:p-3.5 bg-gray-50 border border-gray-200 rounded-xl flex items-center gap-2.5 text-xs text-[#505050]">
+                                    <svg class="w-4 h-4 text-[#8E8E93] shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                    <span><strong class="font-semibold text-[#1F1F1F]">Pendaftaran ditutup.</strong> {{ $pengaturan->alasanTutup() }}</span>
                                 </div>
                             @else
                                 <div class="mt-5 p-3 sm:p-3.5 bg-blue-50/60 border border-blue-100 rounded-xl flex items-center gap-2.5 text-xs text-[#505050]">
@@ -321,7 +337,7 @@
                         <hr class="border-[#F3F4F6] my-7">
 
                         <!-- Multi-step Form Content -->
-                        <form id="form-oprec" action="{{ route('open-recruitment.store') }}" method="POST" enctype="multipart/form-data">
+                        <form id="form-oprec" action="{{ route('open-recruitment.store') }}" method="POST" enctype="multipart/form-data" data-locked="{{ $formTerkunci ? '1' : '0' }}">
                             @csrf
 
                             <!-- ========================================== -->
@@ -578,7 +594,14 @@
 
                                 <!-- Footer Action with Note -->
                                 <div class="mt-10 pt-4 flex flex-col sm:flex-row items-center justify-between gap-4 border-t border-[#F3F4F6]">
-                                    <p class="text-xs text-[#707070] text-center sm:text-left">Pastikan data dan berkasmu sudah sesuai sebelum mengirim pendaftaran.</p>
+                                    @if ($bisaUbah)
+                                        <button type="button" data-open-cancel class="order-last sm:order-none inline-flex items-center gap-1.5 px-2 py-2 text-sm font-semibold text-red-600 hover:text-red-700 rounded-lg hover:bg-red-50 transition-colors cursor-pointer">
+                                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+                                            <span>Batalkan pendaftaran</span>
+                                        </button>
+                                    @else
+                                        <p class="text-xs text-[#707070] text-center sm:text-left">{{ $formTerkunci ? 'Formulir hanya bisa dilihat.' : 'Pastikan data dan berkasmu sudah sesuai sebelum mengirim pendaftaran.' }}</p>
+                                    @endif
                                     
                                     <div class="flex flex-col-reverse sm:flex-row items-center gap-3 w-full sm:w-auto">
                                         <button type="button" id="btn-back-to-b" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 border border-[#E5E7EB] bg-white hover:bg-gray-50 text-[#555555] hover:text-[#1F1F1F] font-semibold text-sm rounded-xl transition-all duration-200 cursor-pointer">
@@ -588,12 +611,19 @@
                                             <span>Kembali</span>
                                         </button>
 
+                                        @if ($formTerkunci)
+                                            <span class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 bg-gray-100 text-[#8E8E93] font-semibold text-sm rounded-xl cursor-not-allowed">
+                                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/></svg>
+                                                <span>Tidak bisa diubah</span>
+                                            </span>
+                                        @else
                                         <button type="submit" id="btn-submit-pendaftaran" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 bg-[#004ADA] hover:bg-[#003FBA] active:scale-[0.99] text-white font-semibold text-sm rounded-xl transition-all duration-200 shadow-md shadow-blue-600/20 cursor-pointer">
-                                            <span>{{ $hasRegistered ? 'Simpan & Perbarui Berkas' : 'Kirim Pendaftaran' }}</span>
+                                            <span>{{ $hasRegistered ? 'Simpan Perubahan' : 'Kirim Pendaftaran' }}</span>
                                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
                                             </svg>
                                         </button>
+                                        @endif
                                     </div>
                                 </div>
                             </div>
@@ -883,8 +913,7 @@
                 stepC?.classList.remove('hidden');
             }
 
-            @if($hasRegistered && !$isBerkasDiterima)
-            // Realtime polling untuk mendeteksi persetujuan (ACC) berkas oleh Admin secara instan
+            @if($hasRegistered && !in_array($pendaftar->status, ['Lolos Wawancara', 'Diterima'], true))
             const checkStatusInterval = setInterval(() => {
                 fetch("{{ route('open-recruitment.check-status') }}", {
                     headers: {
@@ -894,9 +923,11 @@
                 })
                 .then(res => res.json())
                 .then(data => {
-                    if (data && data.isBerkasDiterima) {
+                    if (data && data.showPassedPage) {
                         clearInterval(checkStatusInterval);
-                        // Langsung alihkan ke halaman jadwal wawancara seketika di-ACC Admin
+                        window.location.href = "{{ route('pendaftar.lolos') }}";
+                    } else if (data && data.isBerkasDiterima && !urlParams.has('tab')) {
+                        clearInterval(checkStatusInterval);
                         window.location.href = "{{ route('open-recruitment', ['tab' => 'wawancara']) }}";
                     }
                 })
@@ -1162,6 +1193,47 @@
                 });
             }
         });
+    </script>
+
+    @if ($bisaUbah)
+        <!-- Modal konfirmasi batal pendaftaran -->
+        <div id="cancel-modal" class="fixed inset-0 z-[60] hidden items-center justify-center p-4" role="dialog" aria-modal="true" aria-labelledby="cancel-modal-title">
+            <div class="absolute inset-0 bg-[#0B1B3F]/40 backdrop-blur-[2px]" data-close-cancel></div>
+            <div class="relative w-full max-w-[400px] bg-white rounded-2xl shadow-[0_20px_50px_rgba(0,0,0,0.15)] p-6 sm:p-7">
+                <div class="w-11 h-11 rounded-xl bg-red-50 text-red-600 flex items-center justify-center mb-4">
+                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v3.75m0 3.75h.008M10.34 3.94 2.6 17.25A1.88 1.88 0 0 0 4.22 20.1h15.56a1.88 1.88 0 0 0 1.62-2.85L13.66 3.94a1.88 1.88 0 0 0-3.32 0Z"/></svg>
+                </div>
+                <h2 id="cancel-modal-title" class="text-lg font-bold text-[#1F1F1F]">Batalkan pendaftaran?</h2>
+                <p class="mt-1.5 text-sm text-[#707070] leading-relaxed">Data dan berkas yang sudah kamu kirim akan dihapus. Kamu masih bisa mendaftar lagi{{ $batasUbah ? ' sampai '.$batasUbah : ' selama periode pendaftaran dibuka' }}.</p>
+                <form action="{{ route('open-recruitment.cancel') }}" method="POST" class="mt-6 flex flex-col-reverse sm:flex-row gap-2.5 sm:justify-end">
+                    @csrf
+                    @method('DELETE')
+                    <button type="button" data-close-cancel class="px-5 py-2.5 border border-[#E5E7EB] bg-white hover:bg-gray-50 text-[#555555] font-semibold text-sm rounded-xl transition-colors cursor-pointer">Tidak, kembali</button>
+                    <button type="submit" class="px-5 py-2.5 bg-red-600 hover:bg-red-700 text-white font-semibold text-sm rounded-xl transition-colors cursor-pointer">Ya, batalkan</button>
+                </form>
+            </div>
+        </div>
+    @endif
+
+    <script>
+        (() => {
+            // Kunci isian formulir kalau pendaftaran tidak bisa diubah.
+            const form = document.getElementById('form-oprec');
+            if (form && form.dataset.locked === '1') {
+                form.querySelectorAll('input:not([type=hidden]), textarea, select').forEach((el) => {
+                    el.disabled = true;
+                    el.classList.add('cursor-not-allowed', 'opacity-70');
+                });
+            }
+
+            const modal = document.getElementById('cancel-modal');
+            if (!modal) return;
+            const open = () => { modal.classList.remove('hidden'); modal.classList.add('flex'); modal.querySelector('[data-close-cancel]:not(.absolute)')?.focus(); };
+            const close = () => { modal.classList.add('hidden'); modal.classList.remove('flex'); };
+            document.querySelectorAll('[data-open-cancel]').forEach((b) => b.addEventListener('click', open));
+            modal.querySelectorAll('[data-close-cancel]').forEach((b) => b.addEventListener('click', close));
+            document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
+        })();
     </script>
 </body>
 </html>
