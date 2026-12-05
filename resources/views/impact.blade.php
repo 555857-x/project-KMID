@@ -174,9 +174,36 @@
                     <div class="w-14 h-1.5 bg-[#FEA515] rounded-full mx-auto mt-2.5"></div>
                 </div>
 
-                <!-- Kartu Prestasi (dari berita kategori Prestasi) -->
-                @if ($prestasi->isNotEmpty())
+                <!-- Kartu Prestasi (dari Prestasi LIDM & berita kategori Prestasi) -->
+                @if ((isset($prestasiLidms) && $prestasiLidms->isNotEmpty()) || $prestasi->isNotEmpty())
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+                        @foreach (($prestasiLidms ?? collect()) as $lidm)
+                            <div class="bg-white rounded-3xl p-7 sm:p-8 border border-slate-100 shadow-sm hover:shadow-2xl hover:shadow-blue-500/10 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between reveal-on-scroll">
+                                <div>
+                                    <div class="flex items-center justify-between gap-4">
+                                        <span class="inline-block bg-[#FFF9EE] text-[#FEA515] border border-[#FEA515]/30 text-[11px] font-bold px-3 py-1.5 rounded-lg tracking-wide uppercase">
+                                            {{ strtoupper($lidm->medal) }} · LIDM {{ $lidm->year }}
+                                        </span>
+                                        <div class="w-9 h-9 bg-[#F4F7FF] rounded-xl flex items-center justify-center p-2 flex-shrink-0">
+                                            <img src="{{ asset('images/desainKMID/Hi-fi-design/Frame 1686560879.svg') }}" alt="KMID" class="w-full h-auto">
+                                        </div>
+                                    </div>
+                                    <h3 class="text-xl sm:text-2xl font-bold text-[#1F1F1F] mt-5 leading-snug">
+                                        {{ $lidm->title }}
+                                    </h3>
+                                    <p class="text-sm text-[#707070] leading-relaxed mt-3 line-clamp-3">
+                                        {{ $lidm->description }}
+                                    </p>
+                                </div>
+                                <div class="mt-6 pt-4 border-t border-slate-100 text-xs text-[#707070] space-y-0.5">
+                                    <p class="font-semibold text-[#1F1F1F]">{{ $lidm->division }}</p>
+                                    @if(!empty($lidm->team_name) || !empty($lidm->team_members))
+                                        <p>Tim: {{ $lidm->team_name ?: $lidm->team_members }}</p>
+                                    @endif
+                                </div>
+                            </div>
+                        @endforeach
+
                         @foreach ($prestasi as $item)
                             <a href="{{ route('berita.show', $item) }}" class="group bg-white rounded-3xl p-7 sm:p-8 border border-slate-100 shadow-sm hover:shadow-2xl hover:shadow-blue-500/10 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between reveal-on-scroll">
                                 <div>
@@ -203,7 +230,9 @@
                         @endforeach
                     </div>
 
-                    {{ $prestasi->links('partials.kmid-pagination') }}
+                    @if($prestasi->isNotEmpty())
+                        {{ $prestasi->links('partials.kmid-pagination') }}
+                    @endif
                 @else
                     <p class="text-center text-sm text-[#707070] reveal-on-scroll">Belum ada prestasi yang dipublikasikan.</p>
                 @endif

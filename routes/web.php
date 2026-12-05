@@ -3,13 +3,17 @@
 use App\Http\Controllers\AboutController;
 use App\Http\Controllers\BeritaAdminController;
 use App\Http\Controllers\BeritaController;
+use App\Http\Controllers\DivisiController;
 use App\Http\Controllers\GoogleAuthController;
+use App\Http\Controllers\InfoKompetisiController;
 use App\Http\Controllers\JadwalWawancaraController;
 use App\Http\Controllers\KepengurusanController;
 use App\Http\Controllers\OtpAuthController;
 use App\Http\Controllers\PageController;
 use App\Http\Controllers\PendaftarController;
 use App\Http\Controllers\PengaturanPendaftaranController;
+use App\Http\Controllers\PersyaratanController;
+use App\Http\Controllers\PrestasiLidmController;
 use App\Http\Controllers\SuratKomitmenController;
 use App\Models\JadwalWawancara;
 use App\Models\Pendaftar;
@@ -142,6 +146,10 @@ Route::get('/open-recruitment', function () {
         ->first();
 
     if ($user->role === 'pendaftar' && $pendaftar && in_array($pendaftar->status, ['Lolos Wawancara', 'Diterima'], true)) {
+        if (request('tab') === 'riwayat') {
+            return redirect()->route('pendaftar.lolos', ['tab' => 'riwayat']);
+        }
+
         return redirect()->route('pendaftar.lolos');
     }
 
@@ -174,6 +182,7 @@ Route::get('/open-recruitment', function () {
 
     $pengaturan = PengaturanPendaftaran::current();
     $periodeBerlangsung = $pengaturan->isBerlangsung();
+    $pendaftar?->loadMissing(['riwayats', 'jadwalWawancara']);
 
     return view('open-recruitment', compact('pendaftar', 'availableSlots', 'slotsByDate', 'pengaturan', 'periodeBerlangsung'));
 })->name('open-recruitment');
@@ -201,7 +210,7 @@ Route::get('/open-recruitment/check-status', function () {
     }
     $status = $pendaftar->status ?? null;
     $isAdmin = $user && (method_exists($user, 'isAdmin') ? $user->isAdmin() : $user->role === 'admin');
-    $isBerkasDiterima = ($pendaftar && in_array($status, ['Lolos Berkas', 'Lolos Wawancara', 'Diterima'])) || $isAdmin;
+    $isBerkasDiterima = ($pendaftar && (in_array($status, ['Lolos Berkas', 'Lolos Wawancara', 'Diterima'], true) || ! empty($pendaftar->interview_time))) || $isAdmin;
 
     return response()->json([
         'hasRegistered' => ! empty($pendaftar),
@@ -231,6 +240,8 @@ Route::post('/open-recruitment', function (Request $request) {
         'asal_prodi' => ['required', 'string', 'max:100'],
         'divisi_pertama' => ['required', 'string', 'max:100'],
         'alasan_divisi_pertama' => ['nullable', 'string'],
+        'divisi_kedua' => ['nullable', 'string', 'max:100'],
+        'alasan_divisi_2' => ['nullable', 'string'],
         'no_whatsapp' => ['nullable', 'string', 'max:30'],
         'file_cv' => ['nullable', 'file', 'mimes:pdf,doc,docx', 'max:10240'],
         'file_porto' => ['nullable', 'file', 'mimes:pdf,zip,rar,png,jpg,jpeg', 'max:20480'],
@@ -290,7 +301,9 @@ Route::post('/open-recruitment', function (Request $request) {
         'nim' => $validated['nim'],
         'major' => $validated['asal_prodi'],
         'division' => $validated['divisi_pertama'],
+        'division_2' => $validated['divisi_kedua'] ?? null,
         'motivation' => $validated['alasan_divisi_pertama'] ?? null,
+        'motivation_2' => $validated['alasan_divisi_2'] ?? null,
         'phone_number' => $validated['no_whatsapp'] ?? null,
     ];
     if ($cvPath) {
@@ -302,10 +315,34 @@ Route::post('/open-recruitment', function (Request $request) {
 
     if ($existing) {
         $existing->update($data);
+        $uploadedFiles = array_filter([
+            $cvPath ? 'CV' : null,
+            $portoPath ? 'Portofolio' : null,
+        ]);
+        $fileNote = count($uploadedFiles) > 0
+            ? ' Berkas diperbarui: '.implode(' & ', $uploadedFiles).'.'
+            : '';
+        $pilihan2Note = $existing->division_2 ? ' · Pilihan 2: '.$existing->division_2 : '';
+        $existing->catatRiwayat(
+            'Data & Berkas Diperbarui',
+            'Pilihan 1: '.$existing->division.$pilihan2Note.'.'.$fileNote
+        );
     } else {
         $data['email'] = $user->email;
         $data['status'] = 'Mendaftar';
-        Pendaftar::create($data);
+        $created = Pendaftar::create($data);
+        $uploadedFiles = array_filter([
+            $cvPath ? 'CV' : null,
+            $portoPath ? 'Portofolio' : null,
+        ]);
+        $fileNote = count($uploadedFiles) > 0
+            ? ' Berkas terunggah: '.implode(' & ', $uploadedFiles).'.'
+            : '';
+        $pilihan2Note = $created->division_2 ? ' · Pilihan 2: '.$created->division_2 : '';
+        $created->catatRiwayat(
+            'Pendaftaran & Berkas Dikirim',
+            'Pilihan 1: '.$created->division.$pilihan2Note.'.'.$fileNote
+        );
     }
 
     return redirect()->route('open-recruitment')->with('success', 'Pendaftaran Oprec KMID berhasil dikirim! Berkas Anda sedang menunggu peninjauan dan persetujuan dari Admin.');
@@ -408,6 +445,10 @@ Route::post('/open-recruitment/jadwal-wawancara', function (Request $request) {
         }
 
         $pendaftar->update($updateData);
+        $pendaftar->catatRiwayat(
+            'Jadwal Wawancara Dipilih',
+            'Sesi '.$pendaftar->interview_time.' WIB ('.($pendaftar->interview_date ?? '-').').'
+        );
     }
 
     return redirect()->route('open-recruitment', ['tab' => 'wawancara'])->with('success', 'Jadwal wawancara berhasil dikonfirmasi untuk sesi '.$request->jam_wawancara.'!');
@@ -431,6 +472,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::get('/kelola-akun/tambah', [PendaftarController::class, 'create'])->name('pendaftar.create');
     Route::post('/kelola-akun/tambah', [PendaftarController::class, 'store'])->name('pendaftar.store');
     Route::post('/kelola-akun/{pendaftar}/status', [PendaftarController::class, 'updateStatus'])->name('pendaftar.status');
+    Route::post('/kelola-akun/{pendaftar}/divisi', [PendaftarController::class, 'updateDivision'])->name('pendaftar.divisi-pendaftar');
+    Route::delete('/kelola-akun/{pendaftar}', [PendaftarController::class, 'destroy'])->name('pendaftar.destroy');
     Route::get('/kelola-akun/{pendaftar}/surat-komitmen', [SuratKomitmenController::class, 'showUploadedLetter'])->name('pendaftar.komitmen');
 
     Route::get('/jadwal-wawancara', [JadwalWawancaraController::class, 'index'])->name('pendaftar.wawancara');
@@ -441,6 +484,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
 
     Route::get('/pengaturan-pendaftaran', [PengaturanPendaftaranController::class, 'edit'])->name('pendaftar.pengaturan');
     Route::put('/pengaturan-pendaftaran', [PengaturanPendaftaranController::class, 'update'])->name('pendaftar.pengaturan.update');
+
+    Route::get('/divisi', [DivisiController::class, 'index'])->name('pendaftar.divisi');
+    Route::post('/divisi', [DivisiController::class, 'store'])->name('pendaftar.divisi.store');
+    Route::put('/divisi/{divisi}', [DivisiController::class, 'update'])->name('pendaftar.divisi.update');
+    Route::patch('/divisi/{divisi}/toggle', [DivisiController::class, 'toggleStatus'])->name('pendaftar.divisi.toggle');
+    Route::delete('/divisi/{divisi}', [DivisiController::class, 'destroy'])->name('pendaftar.divisi.destroy');
 
     Route::get('/kepengurusan', [KepengurusanController::class, 'index'])->name('kepengurusan');
     Route::post('/kepengurusan/salin-periode', [KepengurusanController::class, 'duplicatePeriod'])->name('kepengurusan.duplicate');
@@ -465,17 +514,27 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
         return view('admin.edit-galeri-aktivitas');
     })->name('galeri-aktivitas.edit');
 
-    Route::get('/prestasi-lidm', function () {
-        return view('admin.prestasi-lidm');
-    })->name('prestasi-lidm');
+    Route::get('/prestasi-lidm', [PrestasiLidmController::class, 'index'])->name('prestasi-lidm');
+    Route::get('/prestasi-lidm/tambah', [PrestasiLidmController::class, 'create'])->name('prestasi-lidm.create');
+    Route::post('/prestasi-lidm', [PrestasiLidmController::class, 'store'])->name('prestasi-lidm.store');
+    Route::get('/prestasi-lidm/{prestasi}/edit', [PrestasiLidmController::class, 'edit'])->name('prestasi-lidm.edit');
+    Route::put('/prestasi-lidm/{prestasi}', [PrestasiLidmController::class, 'update'])->name('prestasi-lidm.update');
+    Route::delete('/prestasi-lidm/{prestasi}', [PrestasiLidmController::class, 'destroy'])->name('prestasi-lidm.destroy');
 
-    Route::get('/info-kompetisi', function () {
-        return view('admin.info-kompetisi-nasional');
-    })->name('info-kompetisi');
+    Route::get('/info-kompetisi', [InfoKompetisiController::class, 'index'])->name('info-kompetisi');
+    Route::get('/info-kompetisi/tambah', [InfoKompetisiController::class, 'create'])->name('info-kompetisi.create');
+    Route::post('/info-kompetisi', [InfoKompetisiController::class, 'store'])->name('info-kompetisi.store');
+    Route::get('/info-kompetisi/{infoKompetisi}/edit', [InfoKompetisiController::class, 'edit'])->name('info-kompetisi.edit');
+    Route::put('/info-kompetisi/{infoKompetisi}', [InfoKompetisiController::class, 'update'])->name('info-kompetisi.update');
+    Route::delete('/info-kompetisi/{infoKompetisi}', [InfoKompetisiController::class, 'destroy'])->name('info-kompetisi.destroy');
 
-    Route::get('/persyaratan-guidebook', function () {
-        return view('admin.persyaratan-guidebook');
-    })->name('persyaratan-guidebook');
+    Route::get('/persyaratan-guidebook', [PersyaratanController::class, 'index'])->name('persyaratan-guidebook');
+    Route::get('/persyaratan-guidebook/tambah', [PersyaratanController::class, 'create'])->name('persyaratan-guidebook.create');
+    Route::post('/persyaratan-guidebook', [PersyaratanController::class, 'store'])->name('persyaratan-guidebook.store');
+    Route::get('/persyaratan-guidebook/{persyaratan}/edit', [PersyaratanController::class, 'edit'])->name('persyaratan-guidebook.edit');
+    Route::put('/persyaratan-guidebook/{persyaratan}', [PersyaratanController::class, 'update'])->name('persyaratan-guidebook.update');
+    Route::delete('/persyaratan-guidebook/{persyaratan}', [PersyaratanController::class, 'destroy'])->name('persyaratan-guidebook.destroy');
+    Route::post('/persyaratan-guidebook/guidebook', [PersyaratanController::class, 'uploadGuidebook'])->name('persyaratan-guidebook.upload');
 });
 
 // Route Group: Role Staff / Manager (Hanya Pengelolaan Pendaftaran, Tidak Bisa Mengelola Konten)
@@ -493,6 +552,8 @@ Route::prefix('staff')->name('staff.')->middleware(['auth', 'role:staff'])->grou
     Route::get('/kelola-akun/tambah', [PendaftarController::class, 'create'])->name('pendaftar.create');
     Route::post('/kelola-akun/tambah', [PendaftarController::class, 'store'])->name('pendaftar.store');
     Route::post('/kelola-akun/{pendaftar}/status', [PendaftarController::class, 'updateStatus'])->name('pendaftar.status');
+    Route::post('/kelola-akun/{pendaftar}/divisi', [PendaftarController::class, 'updateDivision'])->name('pendaftar.divisi-pendaftar');
+    Route::delete('/kelola-akun/{pendaftar}', [PendaftarController::class, 'destroy'])->name('pendaftar.destroy');
     Route::get('/kelola-akun/{pendaftar}/surat-komitmen', [SuratKomitmenController::class, 'showUploadedLetter'])->name('pendaftar.komitmen');
 
     Route::get('/jadwal-wawancara', [JadwalWawancaraController::class, 'index'])->name('pendaftar.wawancara');
@@ -503,4 +564,10 @@ Route::prefix('staff')->name('staff.')->middleware(['auth', 'role:staff'])->grou
 
     Route::get('/pengaturan-pendaftaran', [PengaturanPendaftaranController::class, 'edit'])->name('pendaftar.pengaturan');
     Route::put('/pengaturan-pendaftaran', [PengaturanPendaftaranController::class, 'update'])->name('pendaftar.pengaturan.update');
+
+    Route::get('/divisi', [DivisiController::class, 'index'])->name('pendaftar.divisi');
+    Route::post('/divisi', [DivisiController::class, 'store'])->name('pendaftar.divisi.store');
+    Route::put('/divisi/{divisi}', [DivisiController::class, 'update'])->name('pendaftar.divisi.update');
+    Route::patch('/divisi/{divisi}/toggle', [DivisiController::class, 'toggleStatus'])->name('pendaftar.divisi.toggle');
+    Route::delete('/divisi/{divisi}', [DivisiController::class, 'destroy'])->name('pendaftar.divisi.destroy');
 });

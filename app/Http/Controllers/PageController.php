@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use App\Models\Berita;
+use App\Models\InfoKompetisi;
+use App\Models\PrestasiLidm;
 use Illuminate\View\View;
 
 /**
@@ -23,7 +25,12 @@ class PageController extends Controller
         $kompetisi = Berita::published()->where('kategori', 'kompetisi')->latestPublished()
             ->paginate(6, ['*'], 'kompetisi')->fragment('prestasi');
 
-        return view('information', compact('featured', 'kompetisi'));
+        $infoKompetisis = InfoKompetisi::published()
+            ->orderByDesc('year')
+            ->latest('id')
+            ->get();
+
+        return view('information', compact('featured', 'kompetisi', 'infoKompetisis'));
     }
 
     public function activities(): View
@@ -39,6 +46,11 @@ class PageController extends Controller
         $prestasi = Berita::published()->where('kategori', 'prestasi')->latestPublished()
             ->paginate(6, ['*'], 'prestasi')->fragment('prestasi');
 
-        return view('impact', compact('prestasi'));
+        $prestasiLidms = PrestasiLidm::published()
+            ->orderByDesc('year')
+            ->latest('id')
+            ->get();
+
+        return view('impact', compact('prestasi', 'prestasiLidms'));
     }
 }

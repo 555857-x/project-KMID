@@ -205,9 +205,49 @@
                     <div class="w-14 h-1.5 bg-[#FEA515] rounded-full mx-auto mt-2.5"></div>
                 </div>
 
-                <!-- Kartu Info Kompetisi (dari berita kategori Info Kompetisi) -->
-                @if ($kompetisi->isNotEmpty())
+                <!-- Kartu Info Kompetisi (dari Info Kompetisi & berita kategori Info Kompetisi) -->
+                @if ((isset($infoKompetisis) && $infoKompetisis->isNotEmpty()) || $kompetisi->isNotEmpty())
                     <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 lg:gap-8">
+                        @foreach (($infoKompetisis ?? collect()) as $infoItem)
+                            <div
+                                class="bg-white rounded-3xl p-7 sm:p-8 border border-slate-100 shadow-sm hover:shadow-2xl hover:shadow-blue-500/10 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between reveal-on-scroll">
+                                <div>
+                                    <div class="flex items-center justify-between gap-4">
+                                        <span
+                                            class="inline-block bg-[#FFF9EE] text-[#FEA515] border border-[#FEA515]/30 text-[11px] font-bold px-3 py-1.5 rounded-lg tracking-wide uppercase">
+                                            {{ $infoItem->organizer }} · {{ $infoItem->year }}
+                                        </span>
+                                        <div
+                                            class="w-9 h-9 bg-[#F4F7FF] rounded-xl flex items-center justify-center p-2 flex-shrink-0">
+                                            <img src="{{ asset('images/desainKMID/Hi-fi-design/Frame 1686560879.svg') }}"
+                                                alt="KMID" class="w-full h-auto">
+                                        </div>
+                                    </div>
+
+                                    <h3 class="text-xl sm:text-2xl font-bold text-[#1F1F1F] mt-5 leading-snug">
+                                        {{ $infoItem->title }}
+                                    </h3>
+
+                                    <p class="text-sm text-[#707070] leading-relaxed mt-3 line-clamp-3">
+                                        {{ $infoItem->description }}
+                                    </p>
+                                    <p class="text-xs font-semibold text-[#1F1F1F] mt-3">
+                                        Tenggat: {{ $infoItem->deadline }}
+                                    </p>
+                                </div>
+
+                                @if(!empty($infoItem->link))
+                                    <div>
+                                        <a href="{{ $infoItem->link }}" target="_blank" rel="noopener noreferrer"
+                                            class="inline-flex items-center gap-1 mt-5 rounded-lg bg-[#2F5DF5] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#244BD0]">
+                                            {{ $infoItem->link_label ?: 'Lihat info resmi' }}
+                                            <span aria-hidden="true">&nearr;</span>
+                                        </a>
+                                    </div>
+                                @endif
+                            </div>
+                        @endforeach
+
                         @foreach ($kompetisi as $item)
                             <div
                                 class="bg-white rounded-3xl p-7 sm:p-8 border border-slate-100 shadow-sm hover:shadow-2xl hover:shadow-blue-500/10 hover:-translate-y-1.5 transition-all duration-300 flex flex-col justify-between reveal-on-scroll">
@@ -244,7 +284,9 @@
                         @endforeach
                     </div>
 
-                    {{ $kompetisi->links('partials.kmid-pagination') }}
+                    @if($kompetisi->isNotEmpty())
+                        {{ $kompetisi->links('partials.kmid-pagination') }}
+                    @endif
                 @else
                     <p class="text-center text-sm text-[#707070] reveal-on-scroll">Belum ada info kompetisi yang dipublikasikan.</p>
                 @endif
