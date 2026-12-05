@@ -137,11 +137,9 @@
                     <div class="relative">
                         <select id="division" name="division" required class="w-full appearance-none bg-white border @error('division') border-red-400 @else border-gray-200 @enderror rounded-xl px-4 py-2.5 pr-8 text-xs sm:text-sm text-[#1F1F1F] focus:outline-none focus:border-[#004ADA] cursor-pointer">
                             <option value="">Pilih Divisi...</option>
-                            <option value="Teknologi" {{ old('division', 'Teknologi') === 'Teknologi' ? 'selected' : '' }}>Teknologi</option>
-                            <option value="Media Kreatif" {{ old('division') === 'Media Kreatif' ? 'selected' : '' }}>Media Kreatif</option>
-                            <option value="Humas" {{ old('division') === 'Humas' ? 'selected' : '' }}>Humas</option>
-                            <option value="Riset & Inovasi" {{ old('division') === 'Riset & Inovasi' ? 'selected' : '' }}>Riset & Inovasi</option>
-                            <option value="Perlombaan" {{ old('division') === 'Perlombaan' ? 'selected' : '' }}>Perlombaan</option>
+                            @foreach($divisions as $divisi)
+                                <option value="{{ $divisi }}" {{ old('division') === $divisi ? 'selected' : '' }}>{{ $divisi }}</option>
+                            @endforeach
                         </select>
                         <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-400">
                             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">

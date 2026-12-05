@@ -8,7 +8,9 @@
 </head>
 <body class="min-h-screen bg-[#FBFBFA] font-sans text-[#1F1F1F] antialiased">
     @php
-        $whatsAppMessage = "Halo Admin KMID, saya {$pendaftar->name}. Saya sudah mengunggah surat komitmen dan ingin mengonfirmasi kelulusan wawancara.";
+        $activeTab = request('tab') === 'riwayat' ? 'riwayat' : 'pengumuman';
+        $acceptedDivision = $pendaftar->resolvedAcceptedDivision();
+        $whatsAppMessage = "Halo Admin KMID, saya {$pendaftar->name} (Divisi: {$acceptedDivision}). Saya sudah mengunggah surat komitmen dan ingin mengonfirmasi kelulusan wawancara.";
         $whatsAppUrl = 'https://wa.me/6281382960691?text='.rawurlencode($whatsAppMessage);
     @endphp
 
@@ -23,12 +25,19 @@
                 </div>
 
                 <nav class="space-y-2 p-4">
-                    <div class="flex items-center gap-3 rounded-xl bg-[#EBF2FE] px-3.5 py-3 text-[#004ADA]">
+                    <button type="button" id="nav-btn-pengumuman" onclick="switchSection('pengumuman')" class="w-full flex items-center gap-3 rounded-xl px-3.5 py-3 text-left transition-colors cursor-pointer {{ $activeTab === 'pengumuman' ? 'bg-[#EBF2FE] text-[#004ADA]' : 'text-[#707070] hover:bg-slate-50 hover:text-[#1F1F1F]' }}">
                         <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                         </svg>
                         <span class="text-xs font-semibold sm:text-sm">Pengumuman Kelulusan</span>
-                    </div>
+                    </button>
+
+                    <button type="button" id="nav-btn-riwayat" onclick="switchSection('riwayat')" class="w-full flex items-center gap-3 rounded-xl px-3.5 py-3 text-left transition-colors cursor-pointer {{ $activeTab === 'riwayat' ? 'bg-[#EBF2FE] text-[#004ADA]' : 'text-[#707070] hover:bg-slate-50 hover:text-[#1F1F1F]' }}">
+                        <svg class="h-5 w-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                        <span class="text-xs font-semibold sm:text-sm">Riwayat Pendaftaran</span>
+                    </button>
                 </nav>
             </div>
 
@@ -68,6 +77,7 @@
                         </div>
                     @endif
 
+                    <div id="section-pengumuman" class="space-y-6 {{ $activeTab === 'pengumuman' ? '' : 'hidden' }}">
                     <section class="relative overflow-hidden rounded-[28px] border border-blue-100 bg-white p-6 shadow-sm sm:p-9">
                         <div class="absolute -right-10 -top-12 h-40 w-40 rounded-full bg-[#FEA515]/15 blur-3xl" aria-hidden="true"></div>
                         <div class="relative">
@@ -79,11 +89,12 @@
                                 Selamat, {{ $pendaftar->name }}!
                             </h1>
                             <p class="mt-3 max-w-2xl text-sm leading-7 text-[#707070] sm:text-base">
-                                Kamu berhasil lolos seleksi wawancara Open Recruitment KMID. Untuk melanjutkan proses penerimaan, unduh dan isi surat komitmen, lalu unggah kembali melalui halaman ini.
+                                Kamu berhasil lolos seleksi wawancara Open Recruitment KMID pada divisi <strong class="text-[#1F1F1F]">{{ $acceptedDivision }}</strong>. Untuk melanjutkan proses penerimaan, unduh dan isi surat komitmen, lalu unggah kembali melalui halaman ini.
                             </p>
-                            <div class="mt-6 flex flex-wrap gap-2">
-                                <span class="rounded-lg bg-[#F5F7FB] px-3 py-1.5 text-xs font-semibold text-[#505050]">Divisi: {{ $pendaftar->division }}</span>
-                                <span class="rounded-lg bg-[#F5F7FB] px-3 py-1.5 text-xs font-semibold text-[#505050]">Tahap: Surat Komitmen</span>
+                            <div class="mt-6">
+                                <button type="button" onclick="switchSection('riwayat')" class="rounded-lg border border-gray-200 bg-white px-3 py-1.5 text-xs font-semibold text-[#004ADA] transition-colors hover:bg-blue-50 cursor-pointer">
+                                    Lihat Riwayat Pendaftaran
+                                </button>
                             </div>
                         </div>
                     </section>
@@ -171,9 +182,51 @@
                     <p class="px-2 text-center text-xs leading-5 text-[#8E8E93]">
                         Pastikan surat sudah diisi dengan lengkap sebelum dikirim. Terima kasih dan selamat bergabung dengan KMID!
                     </p>
+                    </div>
+
+                    @include('partials.oprec-riwayat-section', [
+                        'pendaftar' => $pendaftar,
+                        'activeTab' => $activeTab,
+                        'bisaUbah' => false,
+                        'periodeBerlangsung' => $periodeBerlangsung ?? false,
+                        'isBerkasDiterima' => true,
+                        'onLolosPage' => true,
+                    ])
                 </div>
             </div>
         </main>
     </div>
+
+    <script>
+        window.switchSection = function (target) {
+            const tabs = {
+                pengumuman: {
+                    btn: document.getElementById('nav-btn-pengumuman'),
+                    section: document.getElementById('section-pengumuman'),
+                },
+                riwayat: {
+                    btn: document.getElementById('nav-btn-riwayat'),
+                    section: document.getElementById('section-riwayat'),
+                },
+            };
+
+            const chosen = tabs[target] ? target : 'pengumuman';
+            Object.entries(tabs).forEach(([key, pair]) => {
+                const isActive = key === chosen;
+                if (pair.btn) {
+                    pair.btn.classList.toggle('bg-[#EBF2FE]', isActive);
+                    pair.btn.classList.toggle('text-[#004ADA]', isActive);
+                    pair.btn.classList.toggle('text-[#707070]', !isActive);
+                    pair.btn.classList.toggle('hover:bg-slate-50', !isActive);
+                    pair.btn.classList.toggle('hover:text-[#1F1F1F]', !isActive);
+                }
+                if (pair.section) {
+                    pair.section.classList.toggle('hidden', !isActive);
+                }
+            });
+
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        };
+    </script>
 </body>
 </html>

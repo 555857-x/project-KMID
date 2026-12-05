@@ -1,6 +1,6 @@
 @php
     $isAdmin = auth()->check() && (auth()->user()->role === 'admin' || auth()->user()->role === 'staff');
-    $isBerkasDiterima = ($pendaftar && in_array($pendaftar->status, ['Lolos Berkas', 'Lolos Wawancara', 'Diterima'])) || $isAdmin;
+    $isBerkasDiterima = ($pendaftar && (in_array($pendaftar->status, ['Lolos Berkas', 'Lolos Wawancara', 'Diterima'], true) || ! empty($pendaftar->interview_time))) || $isAdmin;
     $hasRegistered = !empty($pendaftar);
     $pengaturan = $pengaturan ?? \App\Models\PengaturanPendaftaran::current();
     $periodeBerlangsung = $periodeBerlangsung ?? $pengaturan->isBerlangsung();
@@ -8,7 +8,8 @@
     // Form terkunci: sudah daftar tapi tidak bisa diubah, atau belum daftar dan periode tidak berlangsung.
     $formTerkunci = $hasRegistered ? ! $bisaUbah : ! $periodeBerlangsung;
     $batasUbah = $pengaturan->tanggalSelesaiLabel();
-    $activeTab = request('tab', ($isBerkasDiterima ? 'wawancara' : 'pendaftaran'));
+    $hasFormErrors = isset($errors) && $errors->hasAny(['nama_lengkap', 'nim', 'asal_prodi', 'divisi_pertama', 'alasan_divisi_pertama', 'file_cv', 'file_porto', 'no_whatsapp']);
+    $activeTab = request('tab', ($hasFormErrors ? 'pendaftaran' : ($isBerkasDiterima ? 'wawancara' : ($hasRegistered ? 'riwayat' : 'pendaftaran'))));
 
     // Tentukan langkah awal formulir pendaftaran
     $initialStep = 'a';
@@ -85,7 +86,8 @@
 
                 <!-- Navigation Links -->
                 <nav class="p-4 space-y-2 mt-2">
-                    <!-- Nav Item 1: Pendaftaran Oprec Staff KMID -->
+                    @if(!$isBerkasDiterima)
+                    <!-- Nav Item 1: Pengisian Berkas Oprec -->
                     <button type="button" id="nav-btn-pendaftaran" class="portal-nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl transition-all duration-200 text-left group {{ $activeTab === 'pendaftaran' ? 'bg-[#EBF2FE] text-[#004ADA]' : 'text-[#707070] hover:bg-slate-50 hover:text-[#1F1F1F]' }}">
                         <div class="flex items-center gap-3">
                             <!-- Document / Paper Icon -->
@@ -94,11 +96,12 @@
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                                 </svg>
                             </div>
-                            <span class="text-xs sm:text-sm font-semibold tracking-tight">Pendaftaran Oprec<br class="hidden sm:inline"> Staff KMID</span>
+                            <span class="text-xs sm:text-sm font-semibold tracking-tight">Pengisian Berkas<br class="hidden sm:inline"> Oprec</span>
                         </div>
                         <!-- Active Indicator Bar -->
                         <div class="indicator-bar w-1.5 h-6 bg-[#004ADA] rounded-full {{ $activeTab === 'pendaftaran' ? '' : 'hidden' }}"></div>
                     </button>
+                    @endif
 
                     <!-- Nav Item 2: Pengisian Jadwal Wawancara (Hanya muncul jika berkas sudah disetujui / di-ACC admin) -->
                     @if($isBerkasDiterima)
@@ -114,6 +117,21 @@
                         </div>
                         <!-- Active Indicator Bar -->
                         <div class="indicator-bar w-1.5 h-6 bg-[#004ADA] rounded-full {{ $activeTab === 'wawancara' ? '' : 'hidden' }}"></div>
+                    </button>
+                    @endif
+
+                    @if($hasRegistered)
+                    <!-- Nav Item 3: Riwayat Pendaftaran -->
+                    <button type="button" id="nav-btn-riwayat" class="portal-nav-item w-full flex items-center justify-between px-3.5 py-3 rounded-xl transition-all duration-200 text-left group {{ $activeTab === 'riwayat' ? 'bg-[#EBF2FE] text-[#004ADA]' : 'text-[#707070] hover:bg-slate-50 hover:text-[#1F1F1F]' }}">
+                        <div class="flex items-center gap-3">
+                            <div class="w-5 h-5 shrink-0 flex items-center justify-center">
+                                <svg class="w-5 h-5 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                </svg>
+                            </div>
+                            <span class="text-xs sm:text-sm font-semibold tracking-tight">Riwayat Pendaftaran</span>
+                        </div>
+                        <div class="indicator-bar w-1.5 h-6 bg-[#004ADA] rounded-full {{ $activeTab === 'riwayat' ? '' : 'hidden' }}"></div>
                     </button>
                     @endif
                 </nav>
@@ -235,8 +253,20 @@
                     <img src="{{ asset('images/desainKMID/Hi-fi-design/ornamentBackground.png') }}" alt="" class="w-full h-full object-cover object-top opacity-85">
                 </div>
 
+                @if($hasRegistered)
+                    @include('partials.oprec-riwayat-section', [
+                        'pendaftar' => $pendaftar,
+                        'activeTab' => $activeTab,
+                        'bisaUbah' => $bisaUbah,
+                        'batasUbah' => $batasUbah,
+                        'periodeBerlangsung' => $periodeBerlangsung,
+                        'isBerkasDiterima' => $isBerkasDiterima,
+                    ])
+                @endif
+
+                @if(!$isBerkasDiterima)
                 <!-- ============================================================== -->
-                <!-- SECTION 1: PENDAFTARAN OPREC STAFF KMID                        -->
+                <!-- SECTION 1: PENGISIAN BERKAS OPREC                              -->
                 <!-- ============================================================== -->
                 <section id="section-pendaftaran" class="portal-section w-full max-w-[880px] relative z-10 {{ $activeTab === 'pendaftaran' ? '' : 'hidden' }}">
                     <div class="bg-white rounded-[24px] sm:rounded-[28px] p-6 sm:p-10 lg:p-12 shadow-[0_10px_35px_rgba(0,0,0,0.03)] border border-gray-100/80">
@@ -273,7 +303,7 @@
                             </div>
 
                             <!-- Main Title -->
-                            <h1 class="text-2xl sm:text-3xl lg:text-[34px] font-extrabold text-[#1F1F1F] tracking-tight">Open Recruitment KMID</h1>
+                            <h1 class="text-2xl sm:text-3xl lg:text-[34px] font-extrabold text-[#1F1F1F] tracking-tight">Pengisian Berkas Oprec</h1>
                             <!-- Yellow Accent Bar -->
                             <div class="w-12 h-1 bg-[#FEA515] rounded-full mt-2 mb-3"></div>
                             <!-- Subtitle -->
@@ -289,7 +319,7 @@
                                             </svg>
                                         </div>
                                         <span>
-                                            <strong class="font-bold">Berkas Disetujui (Lolos Berkas)!</strong> Menu wawancara telah dibuka. Silakan pilih jadwal wawancara Anda.
+                                            <strong class="font-bold">Berkas Disetujui (Lolos Berkas)!</strong> Data dan berkas pendaftaran sudah dikunci (hanya dapat dilihat). Silakan pilih jadwal wawancara Anda.
                                         </span>
                                     </div>
                                     <button type="button" onclick="switchSection('wawancara')" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-1.5 bg-[#004ADA] hover:bg-[#003bb0] text-white font-semibold rounded-lg transition-colors shrink-0 shadow-xs cursor-pointer">
@@ -412,20 +442,11 @@
                                             <p class="text-xs text-[#707070] mt-0.5">Pilih satu divisi yang kamu minati.</p>
                                         </div>
 
-                                        <!-- Grid 2 Cols of 8 Divisions -->
+                                        <!-- Grid 2 Cols of Active Divisions -->
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="group-divisi-1">
                                             @php
-                                                $divisiList = [
-                                                    'Perlombaan',
-                                                    'Humas & Publikasi',
-                                                    'Media Creative',
-                                                    'IPDP',
-                                                    'ITDP',
-                                                    'Poster Digital Pendidikan',
-                                                    'MicroTeaching Digital Pendidikan',
-                                                    'Video Digital Pendidikan',
-                                                ];
-                                                $selectedDivisi = old('divisi_pertama', $pendaftar->division ?? 'Media Creative');
+                                                $divisiList = \App\Models\Divisi::activeNames()->all();
+                                                $selectedDivisi = old('divisi_pertama', $pendaftar->division ?? ($divisiList[0] ?? ''));
                                             @endphp
 
                                             @foreach($divisiList as $index => $divisi)
@@ -454,13 +475,17 @@
                                             <p class="text-xs text-[#707070] mt-0.5">Pilih satu divisi yang kamu minati.</p>
                                         </div>
 
-                                        <!-- Grid 2 Cols of 8 Divisions -->
+                                        <!-- Grid 2 Cols of Active Divisions -->
+                                        @php
+                                            $selectedDivisi2 = old('divisi_kedua', $pendaftar->division_2 ?? '');
+                                        @endphp
                                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="group-divisi-2">
                                             @foreach($divisiList as $index => $divisi)
-                                                <label class="division-card relative flex items-center gap-3 px-4 py-3 bg-[#FBFBFA] border border-[#E5E7EB] rounded-xl cursor-pointer transition-all hover:bg-white select-none">
-                                                    <input type="radio" name="divisi_kedua" value="{{ $divisi }}" class="sr-only division-radio">
-                                                    <span class="custom-radio-circle w-4 h-4 rounded-full border border-gray-300 flex items-center justify-center shrink-0">
-                                                        <span class="radio-dot w-2 h-2 rounded-full bg-[#004ADA] hidden"></span>
+                                                @php $isDiv2Selected = ($selectedDivisi2 === $divisi); @endphp
+                                                <label class="division-card relative flex items-center gap-3 px-4 py-3 bg-[#FBFBFA] border {{ $isDiv2Selected ? 'border-[#004ADA] bg-blue-50/50' : 'border-[#E5E7EB]' }} rounded-xl cursor-pointer transition-all hover:bg-white select-none">
+                                                    <input type="radio" name="divisi_kedua" value="{{ $divisi }}" class="sr-only division-radio" {{ $isDiv2Selected ? 'checked' : '' }}>
+                                                    <span class="custom-radio-circle w-4 h-4 rounded-full border {{ $isDiv2Selected ? 'border-[#004ADA]' : 'border-gray-300' }} flex items-center justify-center shrink-0">
+                                                        <span class="radio-dot w-2 h-2 rounded-full bg-[#004ADA] {{ $isDiv2Selected ? '' : 'hidden' }}"></span>
                                                     </span>
                                                     <span class="text-xs sm:text-sm font-medium text-[#1F1F1F] division-text">{{ $divisi }}</span>
                                                 </label>
@@ -471,7 +496,7 @@
                                     <!-- Field 7: Alasan Memilih Divisi Kedua -->
                                     <div>
                                         <label for="alasan_divisi_2" class="block text-sm font-semibold text-[#1F1F1F] mb-2">7. Alasan Memilih Divisi Kedua</label>
-                                        <textarea id="alasan_divisi_2" name="alasan_divisi_2" rows="3" placeholder="Ceritakan minat, pengalaman, dan alasanmu memilih divisi kedua." class="w-full px-4 py-3 bg-[#FBFBFA] border border-[#E5E7EB] rounded-xl text-sm text-[#1F1F1F] placeholder-[#9CA3AF] focus:outline-none focus:bg-white focus:border-[#004ADA] focus:ring-2 focus:ring-blue-100 transition-all resize-y"></textarea>
+                                        <textarea id="alasan_divisi_2" name="alasan_divisi_2" rows="3" placeholder="Ceritakan minat, pengalaman, dan alasanmu memilih divisi kedua." class="w-full px-4 py-3 bg-[#FBFBFA] border border-[#E5E7EB] rounded-xl text-sm text-[#1F1F1F] placeholder-[#9CA3AF] focus:outline-none focus:bg-white focus:border-[#004ADA] focus:ring-2 focus:ring-blue-100 transition-all resize-y">{{ old('alasan_divisi_2', $pendaftar->motivation_2 ?? '') }}</textarea>
                                     </div>
                                 </div>
 
@@ -515,26 +540,30 @@
                                             <label class="block text-sm font-semibold text-[#1F1F1F]">8. Upload CV <span class="text-red-500">*</span></label>
                                             <span class="text-[11px] text-[#707070]">PDF / DOC / DOCX (Maks. 10MB)</span>
                                         </div>
-                                        <div id="cv-dropzone" class="border border-dashed border-[#CBD5E1] rounded-2xl p-6 sm:p-7 bg-[#F8FAFC]/50 hover:bg-blue-50/20 hover:border-[#004ADA] transition-all cursor-pointer text-center relative group">
-                                            <input type="file" id="file_cv" name="file_cv" class="sr-only" accept=".pdf,.doc,.docx" {{ $hasRegistered && !empty($pendaftar->cv_url) ? '' : 'required' }}>
+                                        <div id="cv-dropzone" class="border {{ $formTerkunci ? 'border-gray-200 bg-gray-50/80 cursor-not-allowed' : 'border-dashed border-[#CBD5E1] bg-[#F8FAFC]/50 hover:bg-blue-50/20 hover:border-[#004ADA] cursor-pointer group' }} rounded-2xl p-6 sm:p-7 transition-all text-center relative">
+                                            <input type="file" id="file_cv" name="file_cv" class="sr-only" accept=".pdf,.doc,.docx" @disabled($formTerkunci) {{ $hasRegistered && !empty($pendaftar->cv_url) ? '' : 'required' }}>
                                             <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-                                                <div class="w-10 h-10 rounded-full bg-blue-50 text-[#004ADA] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                                                <div class="w-10 h-10 rounded-full {{ $formTerkunci ? 'bg-gray-100 text-gray-400' : 'bg-blue-50 text-[#004ADA] group-hover:scale-110 transition-transform' }} flex items-center justify-center shrink-0">
                                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
                                                     </svg>
                                                 </div>
                                                 <div class="text-center sm:text-left">
-                                                    <p class="text-xs sm:text-sm text-[#1F1F1F]">
-                                                        <span class="text-[#004ADA] font-semibold underline decoration-blue-200">Klik untuk upload</span> atau seret berkas ke sini
-                                                    </p>
+                                                    @if(!$formTerkunci)
+                                                        <p class="text-xs sm:text-sm text-[#1F1F1F]">
+                                                            <span class="text-[#004ADA] font-semibold underline decoration-blue-200">Klik untuk upload</span> atau seret berkas ke sini
+                                                        </p>
+                                                    @endif
                                                     @if($hasRegistered && !empty($pendaftar->cv_url))
                                                         <p id="cv-filename" class="text-xs text-emerald-600 font-semibold mt-0.5 flex items-center justify-center sm:justify-start gap-1">
                                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                                             <span>Berkas tersimpan: <a href="{{ asset($pendaftar->cv_url) }}" target="_blank" class="underline hover:text-emerald-800" onclick="event.stopPropagation()">{{ basename($pendaftar->cv_url) }}</a></span>
                                                         </p>
-                                                        <p class="text-[11px] text-[#9CA3AF] mt-0.5">Unggah berkas baru hanya jika ingin menggantinya.</p>
+                                                        @if(!$formTerkunci)
+                                                            <p class="text-[11px] text-[#9CA3AF] mt-0.5">Unggah berkas baru hanya jika ingin menggantinya.</p>
+                                                        @endif
                                                     @else
-                                                        <p id="cv-filename" class="text-xs text-[#9CA3AF] mt-0.5">Belum ada berkas dipilih</p>
+                                                        <p id="cv-filename" class="text-xs text-[#9CA3AF] mt-0.5">{{ $formTerkunci ? 'Tidak ada berkas CV terunggah' : 'Belum ada berkas dipilih' }}</p>
                                                     @endif
                                                 </div>
                                             </div>
@@ -553,26 +582,30 @@
                                             </div>
                                             <span class="text-[11px] text-[#707070] text-right">PDF / ZIP / RAR / Gambar (Maks. 20MB)</span>
                                         </div>
-                                        <div id="porto-dropzone" class="border border-dashed border-[#CBD5E1] rounded-2xl p-6 sm:p-7 bg-[#F8FAFC]/50 hover:bg-blue-50/20 hover:border-[#004ADA] transition-all cursor-pointer text-center relative group">
-                                            <input type="file" id="file_porto" name="file_porto" class="sr-only" accept=".pdf,.zip,.rar,.png,.jpg,.jpeg">
+                                        <div id="porto-dropzone" class="border {{ $formTerkunci ? 'border-gray-200 bg-gray-50/80 cursor-not-allowed' : 'border-dashed border-[#CBD5E1] bg-[#F8FAFC]/50 hover:bg-blue-50/20 hover:border-[#004ADA] cursor-pointer group' }} rounded-2xl p-6 sm:p-7 transition-all text-center relative">
+                                            <input type="file" id="file_porto" name="file_porto" class="sr-only" accept=".pdf,.zip,.rar,.png,.jpg,.jpeg" @disabled($formTerkunci)>
                                             <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
-                                                <div class="w-10 h-10 rounded-full bg-blue-50 text-[#004ADA] flex items-center justify-center shrink-0 group-hover:scale-110 transition-transform">
+                                                <div class="w-10 h-10 rounded-full {{ $formTerkunci ? 'bg-gray-100 text-gray-400' : 'bg-blue-50 text-[#004ADA] group-hover:scale-110 transition-transform' }} flex items-center justify-center shrink-0">
                                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12"/>
                                                     </svg>
                                                 </div>
                                                 <div class="text-center sm:text-left">
-                                                    <p class="text-xs sm:text-sm text-[#1F1F1F]">
-                                                        <span class="text-[#004ADA] font-semibold underline decoration-blue-200">Klik untuk upload</span> atau seret berkas ke sini
-                                                    </p>
+                                                    @if(!$formTerkunci)
+                                                        <p class="text-xs sm:text-sm text-[#1F1F1F]">
+                                                            <span class="text-[#004ADA] font-semibold underline decoration-blue-200">Klik untuk upload</span> atau seret berkas ke sini
+                                                        </p>
+                                                    @endif
                                                     @if($hasRegistered && !empty($pendaftar->portfolio_url))
                                                         <p id="porto-filename" class="text-xs text-emerald-600 font-semibold mt-0.5 flex items-center justify-center sm:justify-start gap-1">
                                                             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
                                                             <span>Berkas tersimpan: <a href="{{ asset($pendaftar->portfolio_url) }}" target="_blank" class="underline hover:text-emerald-800" onclick="event.stopPropagation()">{{ basename($pendaftar->portfolio_url) }}</a></span>
                                                         </p>
-                                                        <p class="text-[11px] text-[#9CA3AF] mt-0.5">Unggah berkas baru hanya jika ingin menggantinya.</p>
+                                                        @if(!$formTerkunci)
+                                                            <p class="text-[11px] text-[#9CA3AF] mt-0.5">Unggah berkas baru hanya jika ingin menggantinya.</p>
+                                                        @endif
                                                     @else
-                                                        <p id="porto-filename" class="text-xs text-[#9CA3AF] mt-0.5">Belum ada berkas dipilih</p>
+                                                        <p id="porto-filename" class="text-xs text-[#9CA3AF] mt-0.5">{{ $formTerkunci ? 'Tidak ada portofolio terunggah' : 'Belum ada berkas dipilih' }}</p>
                                                     @endif
                                                 </div>
                                             </div>
@@ -630,6 +663,7 @@
                         </form>
                     </div>
                 </section>
+                @endif
 
                 <!-- ============================================================== -->
                 <!-- SECTION 2: PENGISIAN JADWAL WAWANCARA                          -->
@@ -640,11 +674,11 @@
                         
                         <!-- Top Navigation Back Button -->
                         <div class="mb-5">
-                            <button type="button" onclick="switchSection('pendaftaran')" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-[#555555] hover:text-[#004ADA] transition-colors cursor-pointer group shadow-2xs">
+                            <button type="button" onclick="switchSection('riwayat')" class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-lg border border-gray-200 bg-white hover:bg-gray-50 text-xs font-semibold text-[#555555] hover:text-[#004ADA] transition-colors cursor-pointer group shadow-2xs">
                                 <svg class="w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                                 </svg>
-                                <span>Kembali ke Formulir Berkas</span>
+                                <span>Lihat Riwayat Pendaftaran</span>
                             </button>
                         </div>
 
@@ -664,19 +698,115 @@
                             <!-- Yellow Accent Bar -->
                             <div class="w-12 h-1 bg-[#FEA515] rounded-full mt-2 mb-3"></div>
                             <!-- Subtitle -->
-                            <p class="text-xs sm:text-sm text-[#707070] leading-relaxed">Halo, calon anggota KMID! Tentukan Sesi Wawancaramu melalui formulir di bawah ini.</p>
+                            <p class="text-xs sm:text-sm text-[#707070] leading-relaxed">
+                                @if(!empty($pendaftar?->accepted_division))
+                                    Selamat, kamu lolos seleksi berkas pada divisi <strong class="text-[#1F1F1F]">{{ $pendaftar->accepted_division }}</strong>! Tentukan sesi wawancaramu di bawah ini.
+                                @else
+                                    Halo, calon anggota KMID! Tentukan Sesi Wawancaramu melalui formulir di bawah ini.
+                                @endif
+                            </p>
                         </div>
 
                         @if(!empty($pendaftar->interview_time))
-                            <div class="mb-6 p-4 bg-emerald-50 border border-emerald-200 rounded-2xl flex items-center gap-3">
-                                <svg class="w-5 h-5 text-emerald-600 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
-                                <div class="text-xs sm:text-sm text-emerald-950">
-                                    <p class="font-bold">Jadwal Wawancara Terkonfirmasi:</p>
-                                    <p class="text-emerald-800">{{ $pendaftar->interview_date ?? '8 - 10 Oktober 2026' }} · Sesi <strong>{{ $pendaftar->interview_time }} WIB</strong></p>
+                            @php
+                                $slotTerpilih = $pendaftar->jadwalWawancara;
+                                $hariWawancara = '-';
+                                $tanggalWawancara = $pendaftar->interview_date ?? '-';
+
+                                if ($slotTerpilih?->tanggal) {
+                                    $parsedTanggal = \Carbon\Carbon::parse($slotTerpilih->tanggal)->locale('id');
+                                    $hariWawancara = $parsedTanggal->isoFormat('dddd');
+                                    $tanggalWawancara = $parsedTanggal->isoFormat('D MMMM Y');
+                                } elseif (!empty($pendaftar->interview_date) && str_contains($pendaftar->interview_date, ',')) {
+                                    [$hariPart, $tanggalPart] = array_pad(explode(',', $pendaftar->interview_date, 2), 2, '');
+                                    $hariWawancara = trim($hariPart) !== '' ? trim($hariPart) : '-';
+                                    $tanggalWawancara = trim($tanggalPart) !== '' ? trim($tanggalPart) : $pendaftar->interview_date;
+                                }
+
+                                $jamWawancara = (string) ($slotTerpilih?->jam_range ?? $pendaftar->interview_time ?? '-');
+                                if ($jamWawancara !== '-' && !str_contains($jamWawancara, 'WIB')) {
+                                    $jamWawancara .= ' WIB';
+                                }
+
+                                $pewawancaraWawancara = !empty($slotTerpilih?->pewawancara) ? $slotTerpilih->pewawancara : 'Tim Pewawancara KMID';
+                                $modeLokasiWawancara = $slotTerpilih
+                                    ? trim($slotTerpilih->mode . ($slotTerpilih->lokasi ? ' · ' . $slotTerpilih->lokasi : ''))
+                                    : 'Sesuai arahan panitia KMID';
+                                $riwayatJadwalTerbaru = $pendaftar->riwayats->first(function ($item) {
+                                    return str_contains((string) ($item->judul ?? ''), 'Jadwal Wawancara');
+                                });
+                                $ditetapkanAdmin = ($riwayatJadwalTerbaru?->judul ?? '') === 'Jadwal Wawancara Ditentukan Admin';
+                            @endphp
+
+                            <hr class="border-[#F3F4F6] my-7">
+
+                            <div class="rounded-2xl border border-emerald-200 bg-emerald-50/70 p-6 sm:p-7">
+                                <div class="flex flex-col sm:flex-row sm:items-center gap-4 pb-6 border-b border-emerald-200/70">
+                                    <div class="w-12 h-12 rounded-2xl bg-emerald-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+                                        <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                                        </svg>
+                                    </div>
+                                    <div>
+                                        <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-[11px] font-bold uppercase tracking-wider bg-emerald-100 text-emerald-800 mb-1.5">
+                                            {{ $ditetapkanAdmin ? 'Jadwal Ditetapkan Admin' : 'Jadwal Sudah Diisi' }}
+                                        </span>
+                                        <h3 class="text-lg sm:text-xl font-bold text-[#1F1F1F]">
+                                            {{ $ditetapkanAdmin ? 'Jadwal Wawancara Kamu Sudah Ditetapkan' : 'Kamu Sudah Mengisi Jadwal Wawancara' }}
+                                        </h3>
+                                        <p class="text-xs sm:text-sm text-[#4B5563] mt-1">
+                                            @if($ditetapkanAdmin)
+                                                Jadwal wawancaramu telah dipilihkan oleh Admin / Staff KMID untuk hari <strong>{{ $hariWawancara }}</strong>, tanggal <strong>{{ $tanggalWawancara }}</strong>. Simpan rincian berikut dan hadir tepat waktu sesuai sesi.
+                                            @else
+                                                Konfirmasi jadwal wawancaramu telah tercatat. Simpan rincian berikut dan hadir tepat waktu sesuai sesi yang dipilih.
+                                            @endif
+                                        </p>
+                                    </div>
+                                </div>
+
+                                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mt-6">
+                                    <div class="bg-white rounded-xl border border-[#E5E7EB] p-4">
+                                        <p class="text-xs font-semibold uppercase tracking-wider text-[#707070] mb-1">Hari</p>
+                                        <p class="text-base font-bold text-[#1F1F1F]">{{ $hariWawancara }}</p>
+                                    </div>
+                                    <div class="bg-white rounded-xl border border-[#E5E7EB] p-4">
+                                        <p class="text-xs font-semibold uppercase tracking-wider text-[#707070] mb-1">Tanggal</p>
+                                        <p class="text-base font-bold text-[#1F1F1F]">{{ $tanggalWawancara }}</p>
+                                    </div>
+                                    <div class="bg-white rounded-xl border border-[#E5E7EB] p-4">
+                                        <p class="text-xs font-semibold uppercase tracking-wider text-[#707070] mb-1">Jam</p>
+                                        <p class="text-base font-bold text-[#004ADA]">{{ $jamWawancara }}</p>
+                                    </div>
+                                    <div class="bg-white rounded-xl border border-[#E5E7EB] p-4">
+                                        <p class="text-xs font-semibold uppercase tracking-wider text-[#707070] mb-1">Pewawancara</p>
+                                        <p class="text-base font-bold text-[#1F1F1F]">{{ $pewawancaraWawancara }}</p>
+                                    </div>
+                                </div>
+
+                                <div class="mt-4 bg-white rounded-xl border border-[#E5E7EB] p-4 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+                                    <div>
+                                        <p class="text-xs font-semibold uppercase tracking-wider text-[#707070] mb-0.5">Mode &amp; Lokasi</p>
+                                        <p class="text-sm font-semibold text-[#1F1F1F]">{{ $modeLokasiWawancara }}</p>
+                                    </div>
+                                    <div class="sm:text-right">
+                                        <p class="text-xs font-semibold uppercase tracking-wider text-[#707070] mb-0.5">Peserta</p>
+                                        <p class="text-sm font-semibold text-[#1F1F1F]">{{ $pendaftar->name }} · {{ $pendaftar->resolvedAcceptedDivision() }}</p>
+                                    </div>
+                                </div>
+
+                                <div class="mt-6 pt-5 border-t border-emerald-200/70 flex flex-col sm:flex-row items-center justify-between gap-3">
+                                    <p class="text-xs text-[#4B5563] text-center sm:text-left">
+                                        Jadwal yang sudah dikonfirmasi tidak dapat diubah secara mandiri. Hubungi panitia jika ada kendala mendesak.
+                                    </p>
+                                    <button type="button" onclick="switchSection('riwayat')" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-white hover:bg-gray-50 border border-[#E5E7EB] text-[#1F1F1F] font-semibold text-sm rounded-xl transition-all duration-200 cursor-pointer shrink-0">
+                                        <span>Lihat Riwayat Pendaftaran</span>
+                                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14 5l7 7m0 0l-7 7m7-7H3"/>
+                                        </svg>
+                                    </button>
                                 </div>
                             </div>
-                        @endif
-
+                        @else
                         <form action="{{ route('open-recruitment.jadwal') }}" method="POST">
                             @csrf
 
@@ -701,7 +831,7 @@
                                         <!-- 2. Divisi yang Lolos -->
                                         <div>
                                             <label for="wawancara_divisi" class="block text-sm font-semibold text-[#1F1F1F] mb-1.5">2. Divisi yang Lolos</label>
-                                            <input type="text" id="wawancara_divisi" name="divisi" value="{{ $pendaftar->division ?? 'Media Creative' }}" readonly class="w-full px-4 py-3 bg-[#F3F4F6] border border-[#E5E7EB] rounded-xl text-sm text-[#555555] font-medium cursor-not-allowed select-none focus:outline-none">
+                                            <input type="text" id="wawancara_divisi" name="divisi" value="{{ $pendaftar->division ?? ($divisiList[0] ?? '') }}" readonly class="w-full px-4 py-3 bg-[#F3F4F6] border border-[#E5E7EB] rounded-xl text-sm text-[#555555] font-medium cursor-not-allowed select-none focus:outline-none">
                                         </div>
 
                                         <!-- 3. Hari Wawancara -->
@@ -817,11 +947,11 @@
                                 <p class="text-xs text-[#707070] text-center sm:text-left">Pastikan sesi yang dipilih sudah sesuai sebelum mengirim jadwal wawancara.</p>
                                 
                                 <div class="flex flex-col-reverse sm:flex-row items-center gap-3 w-full sm:w-auto">
-                                    <button type="button" onclick="switchSection('pendaftaran')" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 border border-[#E5E7EB] bg-white hover:bg-gray-50 text-[#555555] hover:text-[#1F1F1F] font-semibold text-sm rounded-xl transition-all duration-200 cursor-pointer shadow-xs">
+                                    <button type="button" onclick="switchSection('riwayat')" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 border border-[#E5E7EB] bg-white hover:bg-gray-50 text-[#555555] hover:text-[#1F1F1F] font-semibold text-sm rounded-xl transition-all duration-200 cursor-pointer shadow-xs">
                                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"/>
                                         </svg>
-                                        <span>Kembali</span>
+                                        <span>Lihat Riwayat</span>
                                     </button>
 
                                     <button type="submit" id="btn-submit-wawancara" class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3 bg-[#004ADA] hover:bg-[#003FBA] active:scale-[0.99] text-white font-semibold text-sm rounded-xl transition-all duration-200 shadow-md shadow-blue-600/20 cursor-pointer">
@@ -833,6 +963,7 @@
                                 </div>
                             </div>
                         </form>
+                        @endif
                     </div>
                 </section>
                 @endif
@@ -847,45 +978,46 @@
     <script>
         document.addEventListener('DOMContentLoaded', () => {
             // Sidebar Navigation Toggles
+            const navBtnRiwayat = document.getElementById('nav-btn-riwayat');
             const navBtnPendaftaran = document.getElementById('nav-btn-pendaftaran');
             const navBtnWawancara = document.getElementById('nav-btn-wawancara');
+            const sectionRiwayat = document.getElementById('section-riwayat');
             const sectionPendaftaran = document.getElementById('section-pendaftaran');
             const sectionWawancara = document.getElementById('section-wawancara');
 
-            window.switchSection = function(target) {
-                if (target === 'wawancara' && navBtnWawancara && sectionWawancara) {
-                    navBtnWawancara.classList.remove('text-[#707070]', 'hover:bg-slate-50', 'hover:text-[#1F1F1F]');
-                    navBtnWawancara.classList.add('bg-[#EBF2FE]', 'text-[#004ADA]');
-                    navBtnWawancara.querySelector('.indicator-bar')?.classList.remove('hidden');
-
-                    if (navBtnPendaftaran) {
-                        navBtnPendaftaran.classList.remove('bg-[#EBF2FE]', 'text-[#004ADA]');
-                        navBtnPendaftaran.classList.add('text-[#707070]', 'hover:bg-slate-50', 'hover:text-[#1F1F1F]');
-                        navBtnPendaftaran.querySelector('.indicator-bar')?.classList.add('hidden');
-                    }
-
-                    if (sectionPendaftaran) sectionPendaftaran.classList.add('hidden');
-                    sectionWawancara.classList.remove('hidden');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                } else if (sectionPendaftaran) {
-                    if (navBtnPendaftaran) {
-                        navBtnPendaftaran.classList.remove('text-[#707070]', 'hover:bg-slate-50', 'hover:text-[#1F1F1F]');
-                        navBtnPendaftaran.classList.add('bg-[#EBF2FE]', 'text-[#004ADA]');
-                        navBtnPendaftaran.querySelector('.indicator-bar')?.classList.remove('hidden');
-                    }
-
-                    if (navBtnWawancara) {
-                        navBtnWawancara.classList.remove('bg-[#EBF2FE]', 'text-[#004ADA]');
-                        navBtnWawancara.classList.add('text-[#707070]', 'hover:bg-slate-50', 'hover:text-[#1F1F1F]');
-                        navBtnWawancara.querySelector('.indicator-bar')?.classList.add('hidden');
-                    }
-
-                    if (sectionWawancara) sectionWawancara.classList.add('hidden');
-                    sectionPendaftaran.classList.remove('hidden');
-                    window.scrollTo({ top: 0, behavior: 'smooth' });
-                }
+            const tabMap = {
+                riwayat: { btn: navBtnRiwayat, section: sectionRiwayat },
+                pendaftaran: { btn: navBtnPendaftaran, section: sectionPendaftaran },
+                wawancara: { btn: navBtnWawancara, section: sectionWawancara },
             };
 
+            window.switchSection = function(target) {
+                const fallback = tabMap.wawancara?.section
+                    ? 'wawancara'
+                    : (tabMap.riwayat?.section ? 'riwayat' : 'pendaftaran');
+                const chosen = tabMap[target]?.section ? target : fallback;
+
+                Object.entries(tabMap).forEach(([key, pair]) => {
+                    const isActive = key === chosen;
+                    if (pair.btn) {
+                        pair.btn.classList.toggle('bg-[#EBF2FE]', isActive);
+                        pair.btn.classList.toggle('text-[#004ADA]', isActive);
+                        pair.btn.classList.toggle('text-[#707070]', !isActive);
+                        pair.btn.classList.toggle('hover:bg-slate-50', !isActive);
+                        pair.btn.classList.toggle('hover:text-[#1F1F1F]', !isActive);
+                        pair.btn.querySelector('.indicator-bar')?.classList.toggle('hidden', !isActive);
+                    }
+                    if (pair.section) {
+                        pair.section.classList.toggle('hidden', !isActive);
+                    }
+                });
+
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+            };
+
+            if (navBtnRiwayat) {
+                navBtnRiwayat.addEventListener('click', () => window.switchSection('riwayat'));
+            }
             if (navBtnPendaftaran) {
                 navBtnPendaftaran.addEventListener('click', () => window.switchSection('pendaftaran'));
             }
@@ -902,6 +1034,8 @@
             const urlParams = new URLSearchParams(window.location.search);
             if (urlParams.get('tab') === 'wawancara' && navBtnWawancara) {
                 window.switchSection('wawancara');
+            } else if (urlParams.get('tab') === 'riwayat' && navBtnRiwayat) {
+                window.switchSection('riwayat');
             } else if (urlParams.get('tab') === 'pendaftaran' && navBtnPendaftaran) {
                 window.switchSection('pendaftaran');
             } else if (urlParams.get('step') === 'b') {
@@ -914,6 +1048,8 @@
             }
 
             @if($hasRegistered && !in_array($pendaftar->status, ['Lolos Wawancara', 'Diterima'], true))
+            const initialBerkasDiterima = @json($isBerkasDiterima);
+            const initialInterviewTime = @json($pendaftar->interview_time ?? '');
             const checkStatusInterval = setInterval(() => {
                 fetch("{{ route('open-recruitment.check-status') }}", {
                     headers: {
@@ -926,7 +1062,10 @@
                     if (data && data.showPassedPage) {
                         clearInterval(checkStatusInterval);
                         window.location.href = "{{ route('pendaftar.lolos') }}";
-                    } else if (data && data.isBerkasDiterima && !urlParams.has('tab')) {
+                    } else if (data && data.interview_time && data.interview_time !== initialInterviewTime) {
+                        clearInterval(checkStatusInterval);
+                        window.location.href = "{{ route('open-recruitment', ['tab' => 'wawancara']) }}";
+                    } else if (data && data.isBerkasDiterima && !initialBerkasDiterima) {
                         clearInterval(checkStatusInterval);
                         window.location.href = "{{ route('open-recruitment', ['tab' => 'wawancara']) }}";
                     }
@@ -1027,7 +1166,12 @@
                         updateState();
                     }
 
-                    card.addEventListener('click', () => {
+                    card.addEventListener('click', (e) => {
+                        const isLocked = document.getElementById('form-oprec')?.dataset.locked === '1';
+                        if (isLocked || input.disabled) {
+                            e.preventDefault();
+                            return;
+                        }
                         input.checked = true;
                         updateState();
                     });
@@ -1089,8 +1233,9 @@
                 const dropzone = document.getElementById(dropzoneId);
                 const input = document.getElementById(inputId);
                 const label = document.getElementById(labelId);
+                const isLocked = document.getElementById('form-oprec')?.dataset.locked === '1';
 
-                if (!dropzone || !input || !label) return;
+                if (!dropzone || !input || !label || isLocked) return;
 
                 // Stop propagation on input click to prevent double dialog popup
                 input.addEventListener('click', (e) => e.stopPropagation());

@@ -39,6 +39,16 @@
         </div>
     @endif
 
+    @if($errors->any())
+        <div class="p-4 bg-red-50 border border-red-200 text-red-700 rounded-2xl text-xs sm:text-sm">
+            <ul class="list-disc list-inside space-y-0.5">
+                @foreach($errors->all() as $error)
+                    <li>{{ $error }}</li>
+                @endforeach
+            </ul>
+        </div>
+    @endif
+
     <!-- Back Link Button -->
     <div>
         <a href="{{ route($routePrefix . 'index') }}" class="inline-flex items-center gap-2 text-xs sm:text-sm font-semibold text-[#004ADA] hover:underline">
@@ -57,9 +67,16 @@
         </div>
         <div class="sm:text-right">
             <span class="text-xs text-[#707070] block mb-1">Status saat ini</span>
-            <span class="inline-block px-3.5 py-1 rounded-full text-xs font-semibold bg-[#EBF2FE] text-[#004ADA] border border-blue-100">
-                {{ $pendaftar->status ?? 'Lolos Wawancara' }}
-            </span>
+            <div class="flex flex-wrap sm:justify-end items-center gap-2">
+                <span class="inline-block px-3.5 py-1 rounded-full text-xs font-semibold bg-[#EBF2FE] text-[#004ADA] border border-blue-100">
+                    {{ $pendaftar->status ?? 'Lolos Wawancara' }}
+                </span>
+                @if(!empty($pendaftar?->accepted_division))
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                        Divisi: {{ $pendaftar->accepted_division }}
+                    </span>
+                @endif
+            </div>
         </div>
     </div>
 
@@ -100,8 +117,53 @@
                         <p class="font-semibold text-[#1F1F1F]">{{ $pendaftar->phone_number ?? '0812-3456-7890' }}</p>
                     </div>
                     <div>
-                        <p class="text-xs text-[#707070] mb-1">Divisi pilihan</p>
-                        <p class="font-semibold text-[#1F1F1F]">{{ $pendaftar->division ?? 'Teknologi' }}</p>
+                        <p class="text-xs text-[#707070] mb-1">Divisi pilihan 1 &amp; 2</p>
+                        @if($pendaftar)
+                            @php
+                                $divisionOptions = $divisions->push($pendaftar->division)->push($pendaftar->division_2)->filter()->unique()->values();
+                            @endphp
+                            <form method="POST" action="{{ route($routePrefix . 'divisi-pendaftar', $pendaftar) }}" class="space-y-2 mt-0.5">
+                                @csrf
+                                <div class="grid grid-cols-1 gap-2">
+                                    <div class="relative">
+                                        <select name="division"
+                                                aria-label="Ubah divisi pilihan 1"
+                                                class="w-full appearance-none bg-white border border-gray-200 rounded-xl px-3 py-1.5 pr-8 text-xs sm:text-sm font-semibold text-[#1F1F1F] focus:outline-none focus:border-[#004ADA] cursor-pointer">
+                                            @foreach($divisionOptions as $divisionOption)
+                                                <option value="{{ $divisionOption }}" @selected($pendaftar->division === $divisionOption)>1. {{ $divisionOption }}</option>
+                                            @endforeach
+                                        </select>
+                                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-gray-400">
+                                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                            </svg>
+                                        </div>
+                                    </div>
+                                    <div class="flex items-center gap-2">
+                                        <div class="relative flex-1">
+                                            <select name="division_2"
+                                                    aria-label="Ubah divisi pilihan 2"
+                                                    class="w-full appearance-none bg-white border border-gray-200 rounded-xl px-3 py-1.5 pr-8 text-xs sm:text-sm font-semibold text-[#1F1F1F] focus:outline-none focus:border-[#004ADA] cursor-pointer">
+                                                <option value="">2. Tidak ada divisi kedua</option>
+                                                @foreach($divisionOptions as $divisionOption)
+                                                    <option value="{{ $divisionOption }}" @selected($pendaftar->division_2 === $divisionOption)>2. {{ $divisionOption }}</option>
+                                                @endforeach
+                                            </select>
+                                            <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2.5 text-gray-400">
+                                                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
+                                                </svg>
+                                            </div>
+                                        </div>
+                                        <button type="submit" class="px-3 py-1.5 rounded-xl bg-[#004ADA] hover:bg-[#003bb0] text-white text-xs font-semibold transition-colors cursor-pointer shrink-0">
+                                            Ubah
+                                        </button>
+                                    </div>
+                                </div>
+                            </form>
+                        @else
+                            <p class="font-semibold text-[#1F1F1F]">—</p>
+                        @endif
                     </div>
                 </div>
             </div>
@@ -169,12 +231,27 @@
                     </div>
                 </div>
 
-                <!-- Motivasi Singkat -->
-                <div>
-                    <h4 class="text-xs font-semibold text-[#707070] mb-2">Motivasi &amp; Alasan Memilih Divisi</h4>
-                    <div class="p-4 bg-gray-50/70 border border-gray-200/60 rounded-xl text-xs sm:text-sm text-[#1F1F1F] leading-relaxed">
-                        <p>{{ $pendaftar->motivation ?? 'Tidak ada catatan motivasi yang dicantumkan.' }}</p>
+                <!-- Motivasi Singkat Pilihan 1 & 2 -->
+                <div class="space-y-4">
+                    <div>
+                        <h4 class="text-xs font-semibold text-[#707070] mb-2">
+                            Motivasi &amp; Alasan Memilih Divisi 1 ({{ $pendaftar->division ?? '—' }})
+                        </h4>
+                        <div class="p-4 bg-gray-50/70 border border-gray-200/60 rounded-xl text-xs sm:text-sm text-[#1F1F1F] leading-relaxed">
+                            <p>{{ $pendaftar->motivation ?: 'Tidak ada catatan motivasi yang dicantumkan.' }}</p>
+                        </div>
                     </div>
+
+                    @if(!empty($pendaftar->division_2) || !empty($pendaftar->motivation_2))
+                    <div>
+                        <h4 class="text-xs font-semibold text-[#707070] mb-2">
+                            Motivasi &amp; Alasan Memilih Divisi 2 ({{ $pendaftar->division_2 ?: '—' }})
+                        </h4>
+                        <div class="p-4 bg-gray-50/70 border border-gray-200/60 rounded-xl text-xs sm:text-sm text-[#1F1F1F] leading-relaxed">
+                            <p>{{ $pendaftar->motivation_2 ?: 'Tidak ada catatan motivasi yang dicantumkan.' }}</p>
+                        </div>
+                    </div>
+                    @endif
                 </div>
             </div>
 
@@ -298,7 +375,17 @@
 
                     <div>
                         <p class="text-xs text-[#707070] mb-0.5">Divisi pendaftar</p>
-                        <p class="font-semibold text-[#1F1F1F] leading-tight">{{ $pendaftar->division ?? 'Media Creative' }}</p>
+                        <p class="font-semibold text-[#1F1F1F] leading-tight">
+                            1. {{ $pendaftar->division ?? 'Media Creative' }}
+                            @if(!empty($pendaftar?->division_2))
+                                <br>2. {{ $pendaftar->division_2 }}
+                            @endif
+                        </p>
+                        @if(!empty($pendaftar?->accepted_division))
+                            <p class="text-xs font-semibold text-emerald-700 mt-1">
+                                Lolos / Diterima: {{ $pendaftar->accepted_division }}
+                            </p>
+                        @endif
                     </div>
 
                     <div>
@@ -309,34 +396,122 @@
             </div>
 
             <!-- Card 6: Keputusan Seleksi / Verifikasi Berkas -->
+            @php
+                $div1Status = $pendaftar ? $pendaftar->divisionStatusLabel(1) : 'Menunggu';
+                $div2Status = $pendaftar ? $pendaftar->divisionStatusLabel(2) : 'Menunggu';
+                $badgeForDivision = function (string $divStatus): string {
+                    return match ($divStatus) {
+                        'Lolos' => 'bg-emerald-50 text-emerald-700 border-emerald-200',
+                        'Tidak Diloloskan' => 'bg-red-50 text-red-700 border-red-200',
+                        default => 'bg-gray-100 text-gray-700 border-gray-200',
+                    };
+                };
+            @endphp
             <div class="bg-white rounded-[24px] sm:rounded-[28px] p-6 shadow-[0_10px_35px_rgba(0,0,0,0.03)] border border-gray-100/90">
                 <h3 class="text-base font-bold text-[#1F1F1F] mb-2">Keputusan Seleksi</h3>
                 
                 @if($pendaftar->status === 'Mendaftar')
-                    <p class="font-semibold text-xs text-amber-700">Tahap 1: Verifikasi Berkas Pendaftaran</p>
+                    <p class="font-semibold text-xs text-amber-700">Tahap 1: Seleksi Berkas per Divisi</p>
                     <p class="text-xs text-[#707070] mt-1 leading-relaxed">
-                        Pendaftar baru mengirimkan berkas. Jika disetujui (ACC), status akan diubah menjadi <strong>Lolos Berkas</strong> dan pendaftar dapat langsung memilih jadwal wawancara di dashboard oprec mereka.
+                        Tentukan pilihan divisi mana yang diloloskan pada seleksi berkas (Pilihan 1 atau Pilihan 2) atau tolak berkas pendaftar.
                     </p>
 
-                    <!-- Action Buttons -->
-                    <div class="flex flex-col sm:flex-row items-center gap-2.5 mt-5">
-                        <button type="button" onclick="openLoloskanModal()" class="w-full sm:flex-1 py-2.5 px-4 bg-[#004ADA] hover:bg-[#003bb0] text-white rounded-xl text-xs font-semibold shadow-xs transition-colors text-center cursor-pointer">
-                            Setujui (Lolos Berkas)
-                        </button>
-                        <button type="button" onclick="openTolakModal()" class="w-full sm:w-24 py-2.5 px-4 border border-red-300 text-red-600 hover:bg-red-50 rounded-xl text-xs font-semibold transition-colors text-center cursor-pointer">
-                            Tolak
+                    <div class="mt-4 space-y-3">
+                        <!-- Pilihan Divisi 1 -->
+                        <div class="p-3.5 rounded-2xl border border-gray-200 bg-gray-50/70 space-y-2.5">
+                            <div class="flex items-start justify-between gap-2">
+                                <div>
+                                    <span class="text-[10px] font-bold uppercase tracking-wider text-[#004ADA]">Pilihan 1</span>
+                                    <p class="text-xs sm:text-sm font-bold text-[#1F1F1F]">{{ $pendaftar->division }}</p>
+                                </div>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border {{ $badgeForDivision($div1Status) }}">
+                                    {{ $div1Status }}
+                                </span>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <form method="POST" action="{{ route($routePrefix . 'status', $pendaftar->id) }}" class="flex-1">
+                                    @csrf
+                                    <input type="hidden" name="decision_slot" value="1">
+                                    <input type="hidden" name="decision_action" value="accept">
+                                    <input type="hidden" name="target_stage" value="Lolos Berkas">
+                                    <button type="submit" class="w-full py-2 px-3 bg-[#004ADA] hover:bg-[#003bb0] text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer">
+                                        Lolos Berkas Divisi 1
+                                    </button>
+                                </form>
+                                <form method="POST" action="{{ route($routePrefix . 'status', $pendaftar->id) }}">
+                                    @csrf
+                                    <input type="hidden" name="decision_slot" value="1">
+                                    <input type="hidden" name="decision_action" value="reject">
+                                    <button type="submit" class="py-2 px-3 border border-red-300 text-red-600 hover:bg-red-50 rounded-xl text-xs font-semibold transition-colors cursor-pointer">
+                                        Tolak Divisi 1
+                                    </button>
+                                </form>
+                            </div>
+                        </div>
+
+                        <!-- Pilihan Divisi 2 (jika ada) -->
+                        @if(!empty($pendaftar->division_2))
+                            <div class="p-3.5 rounded-2xl border border-gray-200 bg-gray-50/70 space-y-2.5">
+                                <div class="flex items-start justify-between gap-2">
+                                    <div>
+                                        <span class="text-[10px] font-bold uppercase tracking-wider text-[#B54708]">Pilihan 2</span>
+                                        <p class="text-xs sm:text-sm font-bold text-[#1F1F1F]">{{ $pendaftar->division_2 }}</p>
+                                    </div>
+                                    <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border {{ $badgeForDivision($div2Status) }}">
+                                        {{ $div2Status }}
+                                    </span>
+                                </div>
+                                <div class="flex items-center gap-2">
+                                    <form method="POST" action="{{ route($routePrefix . 'status', $pendaftar->id) }}" class="flex-1">
+                                        @csrf
+                                        <input type="hidden" name="decision_slot" value="2">
+                                        <input type="hidden" name="decision_action" value="accept">
+                                        <input type="hidden" name="target_stage" value="Lolos Berkas">
+                                        <button type="submit" class="w-full py-2 px-3 bg-[#004ADA] hover:bg-[#003bb0] text-white rounded-xl text-xs font-semibold transition-colors cursor-pointer">
+                                            Lolos Berkas Divisi 2
+                                        </button>
+                                    </form>
+                                    <form method="POST" action="{{ route($routePrefix . 'status', $pendaftar->id) }}">
+                                        @csrf
+                                        <input type="hidden" name="decision_slot" value="2">
+                                        <input type="hidden" name="decision_action" value="reject">
+                                        <button type="submit" class="py-2 px-3 border border-red-300 text-red-600 hover:bg-red-50 rounded-xl text-xs font-semibold transition-colors cursor-pointer">
+                                            Tolak Divisi 2
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        @endif
+                    </div>
+
+                    <div class="mt-4 pt-3 border-t border-gray-100">
+                        <button type="button" onclick="openTolakModal()" class="w-full py-2 px-4 border border-red-300 text-red-600 hover:bg-red-50 rounded-xl text-xs font-semibold transition-colors text-center cursor-pointer">
+                            Tolak Semua (Tidak Lolos)
                         </button>
                     </div>
                 @elseif($pendaftar->status === 'Lolos Berkas')
-                    <p class="font-semibold text-xs text-emerald-700">Tahap 2: Lolos Berkas (ACC Admin)</p>
+                    <p class="font-semibold text-xs text-emerald-700">Tahap 2: Lolos Berkas · {{ $pendaftar->resolvedAcceptedDivision() }}</p>
                     <p class="text-xs text-[#707070] mt-1 leading-relaxed">
-                        Berkas telah disetujui. Pendaftar saat ini dapat memilih jadwal sesi wawancara.
+                        Berkas telah disetujui pada divisi <strong>{{ $pendaftar->resolvedAcceptedDivision() }}</strong>. Pendaftar saat ini dapat memilih jadwal sesi wawancara.
                         @if(!empty($pendaftar->interview_time))
-                            <br><span class="font-bold text-[#1F1F1F]">Jadwal Terpilih:</span> {{ $pendaftar->interview_time }} WIB ({{ $pendaftar->interview_date ?? '8 - 10 Oktober 2026' }})
+                            <br><span class="font-bold text-[#1F1F1F]">Jadwal Terpilih:</span> {{ $pendaftar->interview_time }} ({{ $pendaftar->interview_date ?? '-' }})
                         @else
                             <br><span class="text-amber-600">Menunggu pendaftar mengonfirmasi sesi wawancara.</span>
                         @endif
                     </p>
+
+                    <div class="mt-3 space-y-1.5 text-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[#707070]">Pilihan 1 ({{ $pendaftar->division }})</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border {{ $badgeForDivision($div1Status) }}">{{ $div1Status }}</span>
+                        </div>
+                        @if(!empty($pendaftar->division_2))
+                            <div class="flex items-center justify-between">
+                                <span class="text-[#707070]">Pilihan 2 ({{ $pendaftar->division_2 }})</span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border {{ $badgeForDivision($div2Status) }}">{{ $div2Status }}</span>
+                            </div>
+                        @endif
+                    </div>
 
                     <div class="flex flex-col sm:flex-row items-center gap-2.5 mt-5">
                         <button type="button" onclick="openLolosWawancaraModal()" class="w-full sm:flex-1 py-2.5 px-4 bg-[#004ADA] hover:bg-[#003bb0] text-white rounded-xl text-xs font-semibold shadow-xs transition-colors text-center cursor-pointer">
@@ -349,7 +524,7 @@
                 @elseif($pendaftar->status === 'Lolos Wawancara')
                     <p class="font-semibold text-xs text-blue-700">Tahap 3: Keputusan Akhir Penerimaan</p>
                     <p class="text-xs text-[#707070] mt-1 leading-relaxed">
-                        Pendaftar telah menyelesaikan wawancara dan dinyatakan lolos. Silakan tentukan keputusan akhir untuk menerima pendaftar sebagai staf/anggota KMID.
+                        Pendaftar lolos wawancara pada divisi <strong>{{ $pendaftar->resolvedAcceptedDivision() }}</strong>. Konfirmasi penerimaan akhir sebagai staf/anggota KMID.
                     </p>
 
                     <div class="flex flex-col sm:flex-row items-center gap-2.5 mt-5">
@@ -360,12 +535,37 @@
                             Tolak
                         </button>
                     </div>
-                @elseif($pendaftar->status === 'Diterima')
-                    <p class="font-semibold text-xs text-[#12B76A]">Resmi Diterima</p>
-                    <p class="text-xs text-[#707070] mt-1 leading-relaxed">Pendaftar telah resmi diterima sebagai anggota KMID UGM.</p>
+                    <p class="font-semibold text-xs text-[#12B76A]">Resmi Diterima · {{ $pendaftar->resolvedAcceptedDivision() }}</p>
+                    <p class="text-xs text-[#707070] mt-1 leading-relaxed">
+                        Pendaftar telah resmi diterima sebagai anggota KMID UGM pada divisi <strong>{{ $pendaftar->resolvedAcceptedDivision() }}</strong>.
+                    </p>
+                    <div class="mt-3 space-y-1.5 text-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[#707070]">Pilihan 1 ({{ $pendaftar->division }})</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border {{ $badgeForDivision($div1Status) }}">{{ $div1Status }}</span>
+                        </div>
+                        @if(!empty($pendaftar->division_2))
+                            <div class="flex items-center justify-between">
+                                <span class="text-[#707070]">Pilihan 2 ({{ $pendaftar->division_2 }})</span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border {{ $badgeForDivision($div2Status) }}">{{ $div2Status }}</span>
+                            </div>
+                        @endif
+                    </div>
                 @else
                     <p class="font-semibold text-xs text-[#D92D20]">Status: Tidak Lolos</p>
                     <p class="text-xs text-[#707070] mt-1 leading-relaxed">Pendaftar tidak lolos pada tahapan seleksi.</p>
+                    <div class="mt-3 space-y-1.5 text-xs">
+                        <div class="flex items-center justify-between">
+                            <span class="text-[#707070]">Pilihan 1 ({{ $pendaftar->division }})</span>
+                            <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border {{ $badgeForDivision($div1Status) }}">{{ $div1Status }}</span>
+                        </div>
+                        @if(!empty($pendaftar->division_2))
+                            <div class="flex items-center justify-between">
+                                <span class="text-[#707070]">Pilihan 2 ({{ $pendaftar->division_2 }})</span>
+                                <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold border {{ $badgeForDivision($div2Status) }}">{{ $div2Status }}</span>
+                            </div>
+                        @endif
+                    </div>
                     <div class="mt-4">
                         <button type="button" onclick="openLoloskanModal()" class="w-full py-2 px-3 border border-gray-200 text-[#505050] hover:text-[#004ADA] rounded-xl text-xs font-medium transition-colors text-center cursor-pointer">
                             Pulihkan ke Lolos Berkas
@@ -374,6 +574,23 @@
                 @endif
                 <p class="text-[11px] text-[#8E8E93] mt-2.5">Perubahan status langsung terupdate ke Dashboard pendaftar.</p>
             </div>
+
+            @if($pendaftar)
+            <!-- Card 7: Hapus Pendaftar -->
+            <div class="bg-white rounded-[24px] sm:rounded-[28px] p-6 shadow-[0_10px_35px_rgba(0,0,0,0.03)] border border-red-100">
+                <h3 class="text-sm font-bold text-[#1F1F1F] mb-1">Hapus Data Pendaftar</h3>
+                <p class="text-xs text-[#707070] leading-relaxed mb-4">
+                    Menghapus pendaftar akan menghapus data pendaftaran, berkas terunggah, serta melepaskan slot jadwal wawancara yang dipilih.
+                </p>
+                <form method="POST" action="{{ route($routePrefix . 'destroy', $pendaftar) }}" onsubmit="return confirm('Apakah Anda yakin ingin menghapus data pendaftar ini secara permanen?')">
+                    @csrf
+                    @method('DELETE')
+                    <button type="submit" class="w-full py-2.5 px-4 border border-red-300 text-red-600 hover:bg-red-50 rounded-xl text-xs font-semibold transition-colors cursor-pointer">
+                        Hapus Pendaftar
+                    </button>
+                </form>
+            </div>
+            @endif
 
         </div>
 
@@ -415,7 +632,7 @@
     <div class="bg-white rounded-[24px] max-w-md w-full p-6 shadow-2xl border border-gray-100">
         <h3 class="text-lg font-bold text-[#1F1F1F] mb-2">Loloskan Wawancara?</h3>
         <p class="text-xs text-[#707070] leading-relaxed mb-6">
-            {{ $pendaftar->name }} akan dipindahkan ke status <strong>Lolos Wawancara</strong> dan diarahkan ke halaman pengunduhan serta pengumpulan surat komitmen.
+            {{ $pendaftar->name }} (Divisi: <strong>{{ $pendaftar->resolvedAcceptedDivision() }}</strong>) akan dipindahkan ke status <strong>Lolos Wawancara</strong> dan diarahkan ke halaman pengunduhan serta pengumpulan surat komitmen.
         </p>
         <div class="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
             <button type="button" onclick="closeLolosWawancaraModal()" class="px-4 py-2 border border-gray-200 rounded-xl text-xs font-medium text-[#707070] hover:text-[#1F1F1F] hover:bg-gray-50 transition-colors">
@@ -435,7 +652,7 @@
     <div class="bg-white rounded-[24px] max-w-md w-full p-6 shadow-2xl border border-gray-100">
         <h3 class="text-lg font-bold text-[#1F1F1F] mb-2">Terima pendaftar?</h3>
         <p class="text-xs text-[#707070] leading-relaxed mb-6">
-            {{ $pendaftar->name }} akan resmi diterima sebagai anggota/staf KMID UGM.
+            {{ $pendaftar->name }} akan resmi diterima sebagai anggota/staf KMID UGM pada divisi <strong>{{ $pendaftar->resolvedAcceptedDivision() }}</strong>.
         </p>
         <div class="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
             <button type="button" onclick="closeTerimaModal()" class="px-4 py-2 border border-gray-200 rounded-xl text-xs font-medium text-[#707070] hover:text-[#1F1F1F] hover:bg-gray-50 transition-colors">

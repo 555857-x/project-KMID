@@ -105,6 +105,16 @@ class PendaftaranPeriodeTest extends TestCase
             ->assertSessionHasErrors('pendaftaran');
 
         $this->assertSame(1, Pendaftar::count());
+
+        $this->actingAs($user)->get(route('open-recruitment'))
+            ->assertOk()
+            ->assertDontSee('id="nav-btn-pendaftaran"', false)
+            ->assertDontSee('id="section-pendaftaran"', false)
+            ->assertDontSee('Klik untuk upload')
+            ->assertDontSee('Simpan Perubahan')
+            ->assertDontSee('Batalkan pendaftaran')
+            ->assertSee('Riwayat Pendaftaran')
+            ->assertSee('Jadwal Wawancara');
     }
 
     public function test_pendaftar_bisa_batalkan_dan_slot_wawancara_dilepas(): void
@@ -138,6 +148,14 @@ class PendaftaranPeriodeTest extends TestCase
             ->assertSessionHasErrors('pendaftaran');
 
         $this->assertSame(1, Pendaftar::count());
+
+        $this->actingAs($user)->get(route('open-recruitment'))
+            ->assertOk()
+            ->assertDontSee('Klik untuk upload')
+            ->assertDontSee('Simpan Perubahan')
+            ->assertDontSee('Batalkan pendaftaran')
+            ->assertSee('Tidak bisa diubah')
+            ->assertSee('Formulir hanya bisa dilihat.');
     }
 
     public function test_daftar_baru_ditolak_saat_pendaftaran_ditutup(): void

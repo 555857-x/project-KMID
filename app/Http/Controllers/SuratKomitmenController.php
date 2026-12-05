@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Pendaftar;
+use App\Models\PengaturanPendaftaran;
 use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -18,10 +19,13 @@ class SuratKomitmenController extends Controller
     public function show(Request $request): View
     {
         $pendaftar = $this->eligiblePendaftar($request);
+        $pendaftar->loadMissing(['riwayats', 'jadwalWawancara']);
+        $pengaturan = PengaturanPendaftaran::current();
 
         return view('pendaftar.lolos', [
             'pendaftar' => $pendaftar,
             'templateAvailable' => is_file(public_path('documents/surat-komitmen.pdf')),
+            'periodeBerlangsung' => $pengaturan->isBerlangsung(),
         ]);
     }
 

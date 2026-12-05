@@ -61,8 +61,8 @@ class JadwalWawancaraController extends Controller
         $filledSlots = JadwalWawancara::where('status', 'Terisi')->count();
         $canceledSlots = JadwalWawancara::where('status', 'Dibatalkan')->count();
 
-        // Pendaftar yang lolos berkas untuk modal assign
-        $pendaftarsLolosBerkas = Pendaftar::whereIn('status', ['Lolos Berkas', 'Lolos Wawancara'])
+        // Pendaftar yang dapat dijadwalkan untuk modal assign
+        $pendaftarsLolosBerkas = Pendaftar::whereIn('status', ['Mendaftar', 'Lolos Berkas', 'Lolos Wawancara'])
             ->whereNull('interview_time')
             ->orderBy('name', 'asc')
             ->get();
@@ -118,7 +118,7 @@ class JadwalWawancaraController extends Controller
                 continue;
             }
 
-            if (!$firstDate) {
+            if (! $firstDate) {
                 $firstDate = $slot['tanggal'];
             }
 
@@ -178,16 +178,33 @@ class JadwalWawancaraController extends Controller
 
         $pendaftar = Pendaftar::findOrFail($request->pendaftar_id);
 
+        // Lepas slot lama jika pendaftar sebelumnya sudah memiliki jadwal
+        JadwalWawancara::where('pendaftar_id', $pendaftar->id)
+            ->where('id', '!=', $jadwal->id)
+            ->update([
+                'status' => 'Tersedia',
+                'pendaftar_id' => null,
+            ]);
+
         $jadwal->update([
             'pendaftar_id' => $pendaftar->id,
             'status' => 'Terisi',
         ]);
 
-        $pendaftar->update([
+        $updateData = [
             'interview_date' => $jadwal->tanggal_pendek,
             'interview_time' => $jadwal->jam_range,
-        ]);
+        ];
+        if (($pendaftar->status ?? Pendaftar::STATUS_AWAL) === Pendaftar::STATUS_AWAL) {
+            $updateData['status'] = 'Lolos Berkas';
+        }
 
-        return back()->with('success', "Pendaftar {$pendaftar->name} berhasil dijadwalkan pada sesi {$jadwal->jam_range}!");
+        $pendaftar->update($updateData);
+        $pendaftar->catatRiwayat(
+            'Jadwal Wawancara Ditentukan Admin',
+            'Dijadwalkan pada '.$jadwal->tanggal_indo.' sesi '.$jadwal->jam_range.' (Pewawancara: '.$jadwal->pewawancara.').'
+        );
+
+        return back()->with('success', "Pendaftar {$pendaftar->name} berhasil dijadwalkan pada tanggal {$jadwal->tanggal_pendek} sesi {$jadwal->jam_range}!");
     }
 }
