@@ -15,11 +15,18 @@ class AboutController extends Controller
         // Default: periode terbaru
         $selectedPeriod = $periods->first();
 
-        // ?periode=2025 -> "Periode 2025/2026", hanya kalau periode itu ada
-        if ($startYear = $request->integer('periode')) {
-            $label = Kepengurusan::periodLabel($startYear);
-            if ($periods->contains($label)) {
-                $selectedPeriod = $label;
+        // ?periode=Periode 2025/2026 - 2026/2027 (persis) atau ?periode=2025 (tahun mulai)
+        if ($requestedPeriod = trim((string) $request->input('periode', ''))) {
+            if ($periods->contains($requestedPeriod)) {
+                $selectedPeriod = $requestedPeriod;
+            } elseif (ctype_digit($requestedPeriod)) {
+                $startYear = (int) $requestedPeriod;
+                $matchedPeriod = $periods->first(
+                    fn (string $period): bool => Kepengurusan::startYearOf($period) === $startYear
+                );
+                if ($matchedPeriod) {
+                    $selectedPeriod = $matchedPeriod;
+                }
             }
         }
 

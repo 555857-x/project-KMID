@@ -23,9 +23,10 @@
 
         <!-- Header CTA Button -->
         <div>
-            <a href="{{ route('admin.galeri-aktivitas.edit') }}" class="inline-flex items-center justify-center bg-[#004ADA] hover:bg-[#003bb0] text-white font-medium text-xs sm:text-sm px-6 py-2.5 rounded-xl shadow-[0_4px_14px_rgba(0,74,218,0.25)] transition-all duration-200">
-                Button CTA
-            </a>
+            @include('partials.admin-add-button', [
+                'href' => route('admin.galeri-aktivitas.edit'),
+                'label' => 'Tambah Aktivitas',
+            ])
         </div>
     </div>
 

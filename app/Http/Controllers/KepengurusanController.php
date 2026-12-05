@@ -13,14 +13,40 @@ class KepengurusanController extends Controller
     public function index(Request $request)
     {
         $periods = Kepengurusan::availablePeriods();
+        $filterTerms = Kepengurusan::availableFilterTerms();
 
-        // Default = periode terbaru. "Semua periode" = tanpa filter.
-        $period = $request->input('period', $periods->first());
+        $matchingPeriods = null;
+        $periodFrom = 'Semua';
+        $periodTo = 'Semua';
+
+        if ($request->hasAny(['period_from', 'period_to'])) {
+            $periodFrom = (string) $request->input('period_from', 'Semua');
+            $periodTo = (string) $request->input('period_to', 'Semua');
+
+            $fromYear = $periodFrom !== 'Semua' ? Kepengurusan::startYearOf($periodFrom) : null;
+            $toYear = $periodTo !== 'Semua' ? Kepengurusan::startYearOf($periodTo) : null;
+
+            if ($fromYear !== null || $toYear !== null) {
+                $matchingPeriods = Kepengurusan::periodsInRange($periods, $fromYear, $toYear);
+            }
+        } elseif ($request->filled('period')) {
+            $legacyPeriod = (string) $request->input('period');
+
+            if ($legacyPeriod !== 'Semua periode') {
+                $periodFrom = $legacyPeriod;
+                $periodTo = $legacyPeriod;
+                $matchingPeriods = collect([$legacyPeriod]);
+            }
+        } elseif ($latestPeriod = $periods->first()) {
+            $periodFrom = $latestPeriod;
+            $periodTo = $latestPeriod;
+            $matchingPeriods = collect([$latestPeriod]);
+        }
 
         $query = Kepengurusan::query();
 
-        if ($period && $period !== 'Semua periode') {
-            $query->forPeriod($period);
+        if ($matchingPeriods !== null) {
+            $query->whereIn('period', $matchingPeriods->all());
         }
 
         // Pencarian berdasarkan nama atau jabatan
@@ -38,9 +64,9 @@ class KepengurusanController extends Controller
 
         $pengurusList = $query->ordered()->get();
 
-        // Statistik mengikuti periode yang dipilih
+        // Statistik mengikuti rentang periode yang dipilih
         $statsQuery = fn () => Kepengurusan::query()
-            ->when($period && $period !== 'Semua periode', fn ($q) => $q->forPeriod($period));
+            ->when($matchingPeriods !== null, fn ($q) => $q->whereIn('period', $matchingPeriods->all()));
 
         $stats = [
             'total' => $statsQuery()->count(),
@@ -48,9 +74,21 @@ class KepengurusanController extends Controller
             'draft' => $statsQuery()->where('status', Kepengurusan::STATUS_DRAFT)->count(),
         ];
 
-        $periodOptions = Kepengurusan::periodOptions();
+        $suggestedNextPeriod = Kepengurusan::suggestedNextPeriod();
+        $periodOptions = Kepengurusan::sortPeriods(
+            Kepengurusan::periodOptions()->push($suggestedNextPeriod)
+        );
 
-        return view('admin.kepengurusan', compact('pengurusList', 'stats', 'periods', 'period', 'periodOptions'));
+        return view('admin.kepengurusan', compact(
+            'pengurusList',
+            'stats',
+            'periods',
+            'filterTerms',
+            'periodFrom',
+            'periodTo',
+            'periodOptions',
+            'suggestedNextPeriod'
+        ));
     }
 
     public function create()
@@ -69,28 +107,7 @@ class KepengurusanController extends Controller
      */
     public function store(Request $request)
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'email' => ['nullable', 'string', 'email', 'max:191', new UgmEmail],
-            'department' => ['nullable', 'string', 'max:150'],
-            'group' => ['required', 'string', 'max:100'],
-            'position' => ['required', 'string', 'max:100'],
-            'period' => ['required', 'string', 'max:50', 'regex:'.Kepengurusan::PERIOD_REGEX],
-            'order' => ['nullable', 'integer', 'min:1'],
-            'status' => ['required', 'string', 'in:Dipublikasikan,Draf'],
-            'photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
-            'password' => ['nullable', 'string', 'min:8'],
-        ], [
-            'name.required' => 'Nama lengkap & gelar wajib diisi.',
-            'group.required' => 'Kelompok struktur wajib dipilih.',
-            'position.required' => 'Jabatan pengurus wajib diisi.',
-            'period.required' => 'Periode kepengurusan wajib diisi.',
-            'period.regex' => 'Format periode harus "Periode 2025/2026".',
-            'status.required' => 'Status publikasi wajib dipilih.',
-            'photo.image' => 'File foto harus berupa gambar (JPEG, PNG, JPG, WEBP, SVG).',
-            'photo.max' => 'Ukuran file foto maksimal 2 MB.',
-            'password.min' => 'Kata sandi akun staff minimal 8 karakter.',
-        ]);
+        $validated = $this->validatePengurus($request);
 
         if (empty($validated['order'])) {
             $validated['order'] = (Kepengurusan::max('order') ?? 0) + 1;
@@ -158,28 +175,7 @@ class KepengurusanController extends Controller
      */
     public function update(Request $request, Kepengurusan $pengurus)
     {
-        $validated = $request->validate([
-            'name' => ['required', 'string', 'max:150'],
-            'email' => ['nullable', 'string', 'email', 'max:191', new UgmEmail],
-            'department' => ['nullable', 'string', 'max:150'],
-            'group' => ['required', 'string', 'max:100'],
-            'position' => ['required', 'string', 'max:100'],
-            'period' => ['required', 'string', 'max:50', 'regex:'.Kepengurusan::PERIOD_REGEX],
-            'order' => ['nullable', 'integer', 'min:1'],
-            'status' => ['required', 'string', 'in:Dipublikasikan,Draf'],
-            'photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
-            'password' => ['nullable', 'string', 'min:8'],
-        ], [
-            'name.required' => 'Nama lengkap & gelar wajib diisi.',
-            'group.required' => 'Kelompok struktur wajib dipilih.',
-            'position.required' => 'Jabatan pengurus wajib diisi.',
-            'period.required' => 'Periode kepengurusan wajib diisi.',
-            'period.regex' => 'Format periode harus "Periode 2025/2026".',
-            'status.required' => 'Status publikasi wajib dipilih.',
-            'photo.image' => 'File foto harus berupa gambar (JPEG, PNG, JPG, WEBP, SVG).',
-            'photo.max' => 'Ukuran file foto maksimal 2 MB.',
-            'password.min' => 'Kata sandi akun staff minimal 8 karakter.',
-        ]);
+        $validated = $this->validatePengurus($request);
 
         if (empty($validated['order'])) {
             $validated['order'] = $pengurus->order;
@@ -259,6 +255,10 @@ class KepengurusanController extends Controller
      */
     public function duplicatePeriod(Request $request)
     {
+        $request->merge([
+            'to_period' => Kepengurusan::normalizePeriod($request->input('to_period')),
+        ]);
+
         $data = $request->validate([
             'from_period' => ['required', 'string', 'exists:kepengurusans,period'],
             'to_period' => ['required', 'string', 'max:50', 'regex:'.Kepengurusan::PERIOD_REGEX, 'different:from_period'],
@@ -309,5 +309,69 @@ class KepengurusanController extends Controller
         if (! $dipakaiLain && file_exists(public_path($pengurus->photo_url))) {
             @unlink(public_path($pengurus->photo_url));
         }
+    }
+
+    /**
+     * Normalisasi dan validasi input formulir tambah/edit pengurus.
+     *
+     * @return array<string, mixed>
+     */
+    private function validatePengurus(Request $request): array
+    {
+        $usesYearInputs = $request->hasAny(['period_start', 'period_end']);
+
+        if (! $usesYearInputs) {
+            $request->merge([
+                'period' => Kepengurusan::normalizePeriod($request->input('period')),
+            ]);
+        }
+
+        $rules = [
+            'name' => ['required', 'string', 'max:150'],
+            'email' => ['nullable', 'string', 'email', 'max:191', new UgmEmail],
+            'department' => ['nullable', 'string', 'max:150'],
+            'group' => ['required', 'string', 'max:100'],
+            'position' => ['required', 'string', 'max:100'],
+            'order' => ['nullable', 'integer', 'min:1'],
+            'status' => ['required', 'string', 'in:Dipublikasikan,Draf'],
+            'photo' => ['nullable', 'image', 'mimes:jpeg,png,jpg,webp,svg', 'max:2048'],
+            'password' => ['nullable', 'string', 'min:8'],
+        ];
+
+        if ($usesYearInputs) {
+            $rules['period_start'] = ['required', 'integer', 'digits:4', 'min:2000', 'max:2100'];
+            $rules['period_end'] = ['required', 'integer', 'digits:4', 'min:2000', 'max:2100', 'gte:period_start'];
+        } else {
+            $rules['period'] = ['required', 'string', 'max:50', 'regex:'.Kepengurusan::PERIOD_REGEX];
+        }
+
+        $validated = $request->validate($rules, [
+            'name.required' => 'Nama lengkap & gelar wajib diisi.',
+            'group.required' => 'Kelompok struktur wajib dipilih.',
+            'position.required' => 'Jabatan pengurus wajib diisi.',
+            'period.required' => 'Periode kepengurusan wajib diisi.',
+            'period.regex' => 'Format periode harus "Periode 2025/2026".',
+            'period_start.required' => 'Tahun mulai periode wajib diisi.',
+            'period_start.integer' => 'Tahun mulai periode harus berupa angka.',
+            'period_start.digits' => 'Tahun mulai periode harus 4 digit (contoh: 2025).',
+            'period_end.required' => 'Tahun selesai periode wajib diisi.',
+            'period_end.integer' => 'Tahun selesai periode harus berupa angka.',
+            'period_end.digits' => 'Tahun selesai periode harus 4 digit (contoh: 2026).',
+            'period_end.gte' => 'Tahun selesai periode tidak boleh lebih kecil dari tahun mulai.',
+            'status.required' => 'Status publikasi wajib dipilih.',
+            'photo.image' => 'File foto harus berupa gambar (JPEG, PNG, JPG, WEBP, SVG).',
+            'photo.max' => 'Ukuran file foto maksimal 2 MB.',
+            'password.min' => 'Kata sandi akun staff minimal 8 karakter.',
+        ]);
+
+        if ($usesYearInputs) {
+            $validated['period'] = Kepengurusan::formatPeriodRange(
+                (int) $validated['period_start'],
+                (int) $validated['period_end']
+            );
+            unset($validated['period_start'], $validated['period_end']);
+        }
+
+        return $validated;
     }
 }

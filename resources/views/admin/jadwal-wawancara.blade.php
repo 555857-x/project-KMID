@@ -48,10 +48,10 @@
                 <p class="text-xs text-[#707070] mt-0.5">{{ $totalSlots }} slot · {{ $availableSlots }} tersedia · {{ $filledSlots }} terisi</p>
             </div>
             <div>
-                <a href="{{ route($routePrefix . 'tambah-jadwal') }}" class="inline-flex items-center justify-center gap-1.5 bg-[#004ADA] hover:bg-[#003bb0] text-white font-medium text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-[0_4px_14px_rgba(0,74,218,0.25)] transition-all duration-200">
-                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-                    <span>+ Tambah Jadwal</span>
-                </a>
+                @include('partials.admin-add-button', [
+                    'href' => route($routePrefix . 'tambah-jadwal'),
+                    'label' => 'Tambah Jadwal',
+                ])
             </div>
         </div>
 
@@ -226,11 +226,13 @@
             @empty
                 <div class="p-12 text-center border border-dashed border-gray-200 rounded-2xl bg-gray-50/50">
                     <p class="text-sm font-semibold text-[#1F1F1F]">Belum ada jadwal wawancara</p>
-                    <p class="text-xs text-[#707070] mt-1">Gunakan tombol "+ Tambah Jadwal" untuk membuat dan meng-generate slot baru secara otomatis.</p>
+                    <p class="text-xs text-[#707070] mt-1">Gunakan tombol "Tambah Jadwal" untuk membuat dan meng-generate slot baru secara otomatis.</p>
                     <div class="mt-4">
-                        <a href="{{ route($routePrefix . 'tambah-jadwal') }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-[#004ADA] text-white text-xs font-semibold rounded-xl hover:bg-[#003bb0] transition-colors">
-                            + Tambah Jadwal Sekarang
-                        </a>
+                        @include('partials.admin-add-button', [
+                            'href' => route($routePrefix . 'tambah-jadwal'),
+                            'label' => 'Tambah Jadwal Sekarang',
+                            'size' => 'sm',
+                        ])
                     </div>
                 </div>
             @endforelse

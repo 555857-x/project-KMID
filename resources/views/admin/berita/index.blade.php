@@ -19,9 +19,10 @@
             <p class="text-xs sm:text-sm text-[#707070] mt-1">Satu berita bisa tampil di beberapa halaman sesuai kategorinya.</p>
         </div>
         <div>
-            <a href="{{ route('admin.berita.create') }}" class="inline-flex items-center justify-center bg-[#004ADA] hover:bg-[#003bb0] text-white font-medium text-xs sm:text-sm px-5 py-2.5 rounded-xl shadow-[0_4px_14px_rgba(0,74,218,0.25)] transition-all duration-200">
-                + Tambah Berita
-            </a>
+            @include('partials.admin-add-button', [
+                'href' => route('admin.berita.create'),
+                'label' => 'Tambah Berita',
+            ])
         </div>
     </div>
 

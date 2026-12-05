@@ -160,29 +160,10 @@
                 </div>
 
                 <!-- Col 2: Periode Kepengurusan -->
-                <div>
-                    <label for="period" class="block text-xs font-semibold text-[#1F1F1F] mb-1.5">
-                        Periode kepengurusan <span class="text-red-500">*</span>
-                    </label>
-                    <div class="relative">
-                        <select id="period" 
-                                name="period" 
-                                required 
-                                class="w-full appearance-none bg-white border @error('period') border-red-400 @else border-gray-200 @enderror rounded-xl px-4 py-2.5 pr-8 text-xs sm:text-sm text-[#1F1F1F] focus:outline-none focus:border-[#004ADA] cursor-pointer">
-                            @foreach ($periodOptions as $option)
-                                <option value="{{ $option }}" @selected(old('period', $pengurus->period) === $option)>{{ $option }}</option>
-                            @endforeach
-                        </select>
-                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-400">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                            </svg>
-                        </div>
-                    </div>
-                    @error('period')
-                        <p class="text-[11px] text-red-500 mt-1">{{ $message }}</p>
-                    @enderror
-                </div>
+                @include('partials.kepengurusan-period-field', [
+                    'defaultStart' => \App\Models\Kepengurusan::startYearOf($pengurus->period),
+                    'defaultEnd' => \App\Models\Kepengurusan::endYearOf($pengurus->period),
+                ])
 
                 <!-- Col 1: Urutan Tampil -->
                 <div>

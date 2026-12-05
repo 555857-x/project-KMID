@@ -466,11 +466,11 @@
                             <form method="GET" action="{{ route('about') }}#struktur"
                                   class="flex items-center gap-2 sm:gap-3 shrink-0">
                                 <label for="periode" class="hidden sm:inline text-sm font-semibold text-[#404040] whitespace-nowrap">Lihat periode</label>
-                                <div class="relative w-[170px] sm:w-[200px]">
+                                <div class="relative min-w-[190px] sm:min-w-[230px]">
                                     <select id="periode" name="periode" onchange="this.form.submit()" aria-label="Lihat periode"
                                             class="w-full appearance-none bg-white border border-slate-200 rounded-xl pl-4 pr-10 py-2.5 text-sm font-semibold text-[#1F1F1F] shadow-sm cursor-pointer hover:border-[#004ADA] focus:outline-none focus:border-[#004ADA] focus:ring-2 focus:ring-blue-100 transition-colors">
                                         @foreach ($periods as $period)
-                                            <option value="{{ \App\Models\Kepengurusan::startYearOf($period) }}" @selected($period === $selectedPeriod)>
+                                            <option value="{{ $period }}" @selected($period === $selectedPeriod)>
                                                 {{ $period }}
                                             </option>
                                         @endforeach
@@ -510,11 +510,11 @@
                                 <form method="GET" action="{{ route('about') }}#struktur"
                                       class="flex items-center gap-2 sm:gap-3 shrink-0">
                                     <label for="periode" class="hidden sm:inline text-sm font-semibold text-[#404040] whitespace-nowrap">Lihat periode</label>
-                                    <div class="relative w-[170px] sm:w-[200px]">
+                                    <div class="relative min-w-[190px] sm:min-w-[230px]">
                                         <select id="periode" name="periode" onchange="this.form.submit()" aria-label="Lihat periode"
                                                 class="w-full appearance-none bg-white border border-slate-200 rounded-xl pl-4 pr-10 py-2.5 text-sm font-semibold text-[#1F1F1F] shadow-sm cursor-pointer hover:border-[#004ADA] focus:outline-none focus:border-[#004ADA] focus:ring-2 focus:ring-blue-100 transition-colors">
                                             @foreach ($periods as $period)
-                                                <option value="{{ \App\Models\Kepengurusan::startYearOf($period) }}" @selected($period === $selectedPeriod)>
+                                                <option value="{{ $period }}" @selected($period === $selectedPeriod)>
                                                     {{ $period }}
                                                 </option>
                                             @endforeach
