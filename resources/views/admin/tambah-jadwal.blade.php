@@ -81,11 +81,29 @@
 
                 <!-- Col 2: Nama Pewawancara -->
                 <div>
-                    <label for="input_pewawancara" class="block text-xs font-semibold text-[#1F1F1F] mb-1.5">
-                        Nama pewawancara <span class="text-red-500">*</span>
-                    </label>
-                    <input type="text" id="input_pewawancara" name="pewawancara" value="{{ old('pewawancara', 'Dwi Putri Lestari') }}" placeholder="Contoh: Dwi Putri Lestari & Rizky Aditya" required class="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm text-[#1F1F1F] focus:outline-none focus:border-[#004ADA] focus:ring-1 focus:ring-[#004ADA] transition-all">
-                    <p class="text-[11px] text-[#8E8E93] mt-1">Dapat diisi satu atau beberapa nama pewawancara.</p>
+                    <div class="flex items-center justify-between gap-2 mb-1.5">
+                        <label for="input_pewawancara" class="block text-xs font-semibold text-[#1F1F1F]">
+                            Nama pewawancara <span class="text-red-500">*</span>
+                        </label>
+                        <button type="button" onclick="openQuickAddPewawancaraModal()" class="inline-flex items-center gap-1 text-[11px] font-semibold text-[#004ADA] hover:text-[#003bb0] hover:underline cursor-pointer">
+                            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
+                            </svg>
+                            <span>Tambah Pewawancara</span>
+                        </button>
+                    </div>
+                    <input type="text" id="input_pewawancara" name="pewawancara" value="{{ old('pewawancara', ($pewawancaras->first()?->name ?? 'Dwi Putri Lestari')) }}" placeholder="Contoh: Dwi Putri Lestari & Rizky Aditya" required class="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm text-[#1F1F1F] focus:outline-none focus:border-[#004ADA] focus:ring-1 focus:ring-[#004ADA] transition-all">
+                    <div id="pewawancara-chips-container" class="flex flex-wrap items-center gap-1.5 mt-2 {{ ($pewawancaras ?? collect())->isEmpty() ? 'hidden' : '' }}">
+                        <span class="text-[11px] text-[#8E8E93] mr-0.5">Pilih:</span>
+                        @foreach(($pewawancaras ?? collect()) as $pw)
+                            <button type="button"
+                                    data-pewawancara="{{ $pw->name }}"
+                                    class="btn-select-pewawancara px-2.5 py-1 rounded-lg text-[11px] font-medium border border-gray-200 bg-gray-50 text-[#505050] hover:border-[#004ADA] hover:text-[#004ADA] transition-colors cursor-pointer">
+                                {{ $pw->name }}@if($pw->division) <span class="text-[10px] opacity-75">({{ $pw->division }})</span>@endif
+                            </button>
+                        @endforeach
+                    </div>
+                    <p class="text-[11px] text-[#8E8E93] mt-1">Klik nama pewawancara (bisa lebih dari satu), tambah baru, atau ketik langsung.</p>
                 </div>
 
                 <!-- Col 1: Jam Mulai -->
@@ -109,23 +127,15 @@
                 <!-- Col 1: Durasi per sesi -->
                 <div>
                     <label for="input_durasi" class="block text-xs font-semibold text-[#1F1F1F] mb-1.5">
-                        Durasi per sesi <span class="text-red-500">*</span>
+                        Durasi per sesi (menit) <span class="text-red-500">*</span>
                     </label>
                     <div class="relative">
-                        <select id="input_durasi" name="durasi_menit" class="w-full appearance-none bg-white border border-gray-200 rounded-xl px-4 py-2.5 pr-8 text-xs sm:text-sm text-[#1F1F1F] focus:outline-none focus:border-[#004ADA] cursor-pointer transition-all">
-                            <option value="15" selected>15 menit</option>
-                            <option value="20">20 menit</option>
-                            <option value="30">30 menit</option>
-                            <option value="45">45 menit</option>
-                            <option value="60">60 menit (1 jam)</option>
-                        </select>
-                        <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-3 text-gray-400">
-                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 9l-7 7-7-7"/>
-                            </svg>
-                        </div>
+                        <input type="text" inputmode="numeric" pattern="[0-9]*" id="input_durasi" name="durasi_menit" value="{{ old('durasi_menit', 15) }}" required placeholder="Contoh: 15, 25, 45" class="w-full px-4 py-2.5 pr-16 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm text-[#1F1F1F] focus:outline-none focus:border-[#004ADA] focus:ring-1 focus:ring-[#004ADA] transition-all">
+                        <span class="pointer-events-none absolute inset-y-0 right-0 flex items-center pr-4 text-xs font-medium text-[#8E8E93]">
+                            menit
+                        </span>
                     </div>
-                    <p class="text-[11px] text-[#8E8E93] mt-1">Rentang waktu dibagi otomatis sesuai durasi per sesi.</p>
+                    <p class="text-[11px] text-[#8E8E93] mt-1">Rentang waktu dibagi otomatis sesuai durasi per sesi (1–480 menit).</p>
                 </div>
 
                 <!-- Col 2: Kuota -->
@@ -327,6 +337,11 @@
                 alert('Jam mulai dan jam selesai wajib diisi.');
                 return;
             }
+            if (!durasi || isNaN(durasi) || durasi < 1 || durasi > 480) {
+                alert('Durasi per sesi harus diisi antara 1 sampai 480 menit.');
+                inputDurasi.focus();
+                return;
+            }
 
             const startMin = timeStrToMinutes(jamMulai);
             const endMin = timeStrToMinutes(jamSelesai);
@@ -450,6 +465,20 @@
             });
         }
 
+        inputDurasi?.addEventListener('input', () => {
+            inputDurasi.value = inputDurasi.value.replace(/[^0-9]/g, '');
+            const durasi = parseInt(inputDurasi.value, 10);
+            const jamMulai = inputJamMulai.value;
+            const jamSelesai = inputJamSelesai.value;
+            if (!isNaN(durasi) && durasi >= 1 && durasi <= 480 && jamMulai && jamSelesai) {
+                const startMin = timeStrToMinutes(jamMulai);
+                const endMin = timeStrToMinutes(jamSelesai);
+                if (endMin > startMin && (endMin - startMin) >= durasi) {
+                    generateSlots();
+                }
+            }
+        });
+
         btnGenerate.addEventListener('click', generateSlots);
 
         // Auto-regenerate preview when parameters change
@@ -487,6 +516,174 @@
                 btnSubmit.disabled = true;
             }, 100);
         });
+
+        // --- Pewawancara Chip Multi-Select & Quick Add ---
+        function parseInterviewers(raw) {
+            return (raw || '')
+                .split(/\s*&\s*/)
+                .map(s => s.trim())
+                .filter(Boolean);
+        }
+
+        function syncPewawancaraChips() {
+            const selected = parseInterviewers(inputPewawancara.value).map(s => s.toLowerCase());
+            document.querySelectorAll('.btn-select-pewawancara').forEach(btn => {
+                const name = (btn.getAttribute('data-pewawancara') || '').trim();
+                const isActive = selected.includes(name.toLowerCase());
+                btn.classList.toggle('border-[#004ADA]', isActive);
+                btn.classList.toggle('bg-blue-50', isActive);
+                btn.classList.toggle('text-[#004ADA]', isActive);
+                btn.classList.toggle('font-semibold', isActive);
+                btn.classList.toggle('border-gray-200', !isActive);
+                btn.classList.toggle('bg-gray-50', !isActive);
+                btn.classList.toggle('text-[#505050]', !isActive);
+            });
+        }
+
+        function togglePewawancaraName(name) {
+            const current = parseInterviewers(inputPewawancara.value);
+            const idx = current.findIndex(item => item.toLowerCase() === name.toLowerCase());
+            if (idx >= 0) {
+                current.splice(idx, 1);
+            } else {
+                current.push(name);
+            }
+            inputPewawancara.value = current.join(' & ');
+            syncPewawancaraChips();
+            if (inputPewawancara.value.trim()) {
+                generateSlots();
+            }
+        }
+
+        document.querySelectorAll('.btn-select-pewawancara').forEach(btn => {
+            btn.addEventListener('click', () => {
+                togglePewawancaraName(btn.getAttribute('data-pewawancara'));
+            });
+        });
+
+        inputPewawancara?.addEventListener('input', syncPewawancaraChips);
+        syncPewawancaraChips();
+
+        window.openQuickAddPewawancaraModal = function () {
+            document.getElementById('quick_pewawancara_error').classList.add('hidden');
+            document.getElementById('quick_pewawancara_name').value = '';
+            document.getElementById('quick_pewawancara_division').value = '';
+            document.getElementById('modal-quick-add-pewawancara').classList.remove('hidden');
+            document.getElementById('quick_pewawancara_name').focus();
+        };
+
+        window.closeQuickAddPewawancaraModal = function () {
+            document.getElementById('modal-quick-add-pewawancara').classList.add('hidden');
+        };
+
+        const quickAddForm = document.getElementById('form-quick-add-pewawancara');
+        quickAddForm?.addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const errBox = document.getElementById('quick_pewawancara_error');
+            const submitBtn = document.getElementById('btn-quick-save-pewawancara');
+            const nameVal = document.getElementById('quick_pewawancara_name').value.trim();
+            const divVal = document.getElementById('quick_pewawancara_division').value.trim();
+
+            if (!nameVal) {
+                errBox.textContent = 'Nama pewawancara wajib diisi.';
+                errBox.classList.remove('hidden');
+                return;
+            }
+
+            errBox.classList.add('hidden');
+            submitBtn.disabled = true;
+            submitBtn.textContent = 'Menyimpan...';
+
+            try {
+                const res = await fetch("{{ route($routePrefix . 'pewawancara.store') }}", {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Accept': 'application/json',
+                        'X-CSRF-TOKEN': "{{ csrf_token() }}",
+                    },
+                    body: JSON.stringify({
+                        name: nameVal,
+                        division: divVal || null,
+                        is_active: true,
+                    }),
+                });
+
+                const data = await res.json();
+                if (!res.ok) {
+                    const firstErr = data?.errors ? Object.values(data.errors).flat()[0] : (data?.message || 'Gagal menyimpan pewawancara.');
+                    errBox.textContent = firstErr;
+                    errBox.classList.remove('hidden');
+                    return;
+                }
+
+                const pw = data.pewawancara;
+                const container = document.getElementById('pewawancara-chips-container');
+                container.classList.remove('hidden');
+
+                const newBtn = document.createElement('button');
+                newBtn.type = 'button';
+                newBtn.setAttribute('data-pewawancara', pw.name);
+                newBtn.className = 'btn-select-pewawancara px-2.5 py-1 rounded-lg text-[11px] font-medium border border-gray-200 bg-gray-50 text-[#505050] hover:border-[#004ADA] hover:text-[#004ADA] transition-colors cursor-pointer';
+                newBtn.textContent = pw.division ? `${pw.name} (${pw.division})` : pw.name;
+                newBtn.addEventListener('click', () => togglePewawancaraName(pw.name));
+                container.appendChild(newBtn);
+
+                // Tambahkan otomatis ke input pewawancara jika belum ada
+                const current = parseInterviewers(inputPewawancara.value);
+                if (!current.some(item => item.toLowerCase() === pw.name.toLowerCase())) {
+                    current.push(pw.name);
+                    inputPewawancara.value = current.join(' & ');
+                }
+                syncPewawancaraChips();
+                generateSlots();
+                window.closeQuickAddPewawancaraModal();
+            } catch (err) {
+                errBox.textContent = 'Terjadi kesalahan koneksi saat menyimpan pewawancara.';
+                errBox.classList.remove('hidden');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.textContent = 'Simpan Pewawancara';
+            }
+        });
     });
 </script>
+
+<!-- MODAL: TAMBAH PEWAWANCARA CEPAT -->
+<div id="modal-quick-add-pewawancara" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/40 hidden">
+    <div class="bg-white rounded-[24px] max-w-md w-full p-6 sm:p-7 shadow-2xl border border-gray-100">
+        <h3 class="text-lg font-bold text-[#1F1F1F] mb-1">Tambah Pewawancara Baru</h3>
+        <p class="text-xs text-[#707070] mb-5">Pewawancara akan tersimpan ke daftar dan langsung dapat dipilih untuk jadwal ini.</p>
+
+        <div id="quick_pewawancara_error" class="hidden mb-4 p-3 rounded-xl bg-red-50 border border-red-200 text-xs text-red-700 font-medium"></div>
+
+        <form id="form-quick-add-pewawancara" class="space-y-4">
+            <div>
+                <label for="quick_pewawancara_name" class="block text-xs font-semibold text-[#1F1F1F] mb-1.5">
+                    Nama pewawancara <span class="text-red-500">*</span>
+                </label>
+                <input type="text" id="quick_pewawancara_name" required placeholder="Contoh: Rizky Aditya" class="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm text-[#1F1F1F] focus:outline-none focus:border-[#004ADA] focus:ring-1 focus:ring-[#004ADA]">
+            </div>
+            <div>
+                <label for="quick_pewawancara_division" class="block text-xs font-semibold text-[#1F1F1F] mb-1.5">
+                    Divisi / Bidang <span class="text-[#8E8E93] font-normal">(opsional)</span>
+                </label>
+                <input type="text" id="quick_pewawancara_division" list="quick_list_divisi" placeholder="Contoh: KPSDM / Media Creative" class="w-full px-4 py-2.5 bg-white border border-gray-200 rounded-xl text-xs sm:text-sm text-[#1F1F1F] focus:outline-none focus:border-[#004ADA] focus:ring-1 focus:ring-[#004ADA]">
+                <datalist id="quick_list_divisi">
+                    @foreach(($divisis ?? collect()) as $divisi)
+                        <option value="{{ $divisi->name }}"></option>
+                    @endforeach
+                </datalist>
+            </div>
+            <div class="flex items-center justify-end gap-3 pt-3 border-t border-gray-100">
+                <button type="button" onclick="closeQuickAddPewawancaraModal()" class="px-4 py-2 border border-gray-200 rounded-xl text-xs font-medium text-[#707070] hover:text-[#1F1F1F] hover:bg-gray-50 transition-colors cursor-pointer">
+                    Batal
+                </button>
+                <button type="submit" id="btn-quick-save-pewawancara" class="px-5 py-2 bg-[#004ADA] hover:bg-[#003bb0] text-white rounded-xl text-xs font-semibold shadow-xs transition-colors cursor-pointer">
+                    Simpan Pewawancara
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
 @endsection

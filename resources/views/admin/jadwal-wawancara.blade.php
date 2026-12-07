@@ -47,7 +47,13 @@
                 <h2 class="text-lg sm:text-xl font-bold text-[#1F1F1F]">Jadwal wawancara</h2>
                 <p class="text-xs text-[#707070] mt-0.5">{{ $totalSlots }} slot · {{ $availableSlots }} tersedia · {{ $filledSlots }} terisi</p>
             </div>
-            <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <a href="{{ route($routePrefix . 'pewawancara') }}" class="inline-flex items-center gap-1.5 px-4 py-2.5 border border-gray-200 bg-white hover:bg-gray-50 text-[#1F1F1F] text-xs font-semibold rounded-xl transition-colors">
+                    <svg class="w-4 h-4 text-[#004ADA]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18 9v3m0 0v3m0-3h3m-3 0h-3m-2-5a4 4 0 11-8 0 4 4 0 018 0zM3 20a6 6 0 0112 0v1H3v-1z"/>
+                    </svg>
+                    <span>Tambah / Kelola Pewawancara</span>
+                </a>
                 @include('partials.admin-add-button', [
                     'href' => route($routePrefix . 'tambah-jadwal'),
                     'label' => 'Tambah Jadwal',

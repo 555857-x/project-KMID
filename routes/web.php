@@ -13,6 +13,7 @@ use App\Http\Controllers\PageController;
 use App\Http\Controllers\PendaftarController;
 use App\Http\Controllers\PengaturanPendaftaranController;
 use App\Http\Controllers\PersyaratanController;
+use App\Http\Controllers\PewawancaraController;
 use App\Http\Controllers\PrestasiLidmController;
 use App\Http\Controllers\SuratKomitmenController;
 use App\Models\JadwalWawancara;
@@ -482,6 +483,12 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', 'role:admin'])->grou
     Route::delete('/jadwal-wawancara/{jadwal}', [JadwalWawancaraController::class, 'destroy'])->name('pendaftar.destroy-jadwal');
     Route::post('/jadwal-wawancara/{jadwal}/assign', [JadwalWawancaraController::class, 'assignPendaftar'])->name('pendaftar.assign-jadwal');
 
+    Route::get('/pewawancara', [PewawancaraController::class, 'index'])->name('pendaftar.pewawancara');
+    Route::post('/pewawancara', [PewawancaraController::class, 'store'])->name('pendaftar.pewawancara.store');
+    Route::put('/pewawancara/{pewawancara}', [PewawancaraController::class, 'update'])->name('pendaftar.pewawancara.update');
+    Route::patch('/pewawancara/{pewawancara}/toggle', [PewawancaraController::class, 'toggleStatus'])->name('pendaftar.pewawancara.toggle');
+    Route::delete('/pewawancara/{pewawancara}', [PewawancaraController::class, 'destroy'])->name('pendaftar.pewawancara.destroy');
+
     Route::get('/pengaturan-pendaftaran', [PengaturanPendaftaranController::class, 'edit'])->name('pendaftar.pengaturan');
     Route::put('/pengaturan-pendaftaran', [PengaturanPendaftaranController::class, 'update'])->name('pendaftar.pengaturan.update');
 
@@ -561,6 +568,12 @@ Route::prefix('staff')->name('staff.')->middleware(['auth', 'role:staff'])->grou
     Route::post('/jadwal-wawancara/tambah', [JadwalWawancaraController::class, 'store'])->name('pendaftar.store-jadwal');
     Route::delete('/jadwal-wawancara/{jadwal}', [JadwalWawancaraController::class, 'destroy'])->name('pendaftar.destroy-jadwal');
     Route::post('/jadwal-wawancara/{jadwal}/assign', [JadwalWawancaraController::class, 'assignPendaftar'])->name('pendaftar.assign-jadwal');
+
+    Route::get('/pewawancara', [PewawancaraController::class, 'index'])->name('pendaftar.pewawancara');
+    Route::post('/pewawancara', [PewawancaraController::class, 'store'])->name('pendaftar.pewawancara.store');
+    Route::put('/pewawancara/{pewawancara}', [PewawancaraController::class, 'update'])->name('pendaftar.pewawancara.update');
+    Route::patch('/pewawancara/{pewawancara}/toggle', [PewawancaraController::class, 'toggleStatus'])->name('pendaftar.pewawancara.toggle');
+    Route::delete('/pewawancara/{pewawancara}', [PewawancaraController::class, 'destroy'])->name('pendaftar.pewawancara.destroy');
 
     Route::get('/pengaturan-pendaftaran', [PengaturanPendaftaranController::class, 'edit'])->name('pendaftar.pengaturan');
     Route::put('/pengaturan-pendaftaran', [PengaturanPendaftaranController::class, 'update'])->name('pendaftar.pengaturan.update');

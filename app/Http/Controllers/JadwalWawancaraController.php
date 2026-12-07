@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Divisi;
 use App\Models\JadwalWawancara;
 use App\Models\Pendaftar;
+use App\Models\Pewawancara;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 
@@ -50,10 +52,18 @@ class JadwalWawancaraController extends Controller
             ->orderBy('tanggal', 'asc')
             ->pluck('tanggal');
 
-        $availableInterviewers = JadwalWawancara::select('pewawancara')
+        $slotInterviewers = JadwalWawancara::select('pewawancara')
             ->distinct()
-            ->orderBy('pewawancara', 'asc')
             ->pluck('pewawancara');
+
+        $masterInterviewers = Pewawancara::query()->active()->pluck('name');
+
+        $availableInterviewers = $slotInterviewers
+            ->merge($masterInterviewers)
+            ->filter()
+            ->unique()
+            ->sort()
+            ->values();
 
         // Metrik
         $totalSlots = JadwalWawancara::count();
@@ -85,7 +95,10 @@ class JadwalWawancaraController extends Controller
      */
     public function create()
     {
-        return view('admin.tambah-jadwal');
+        $pewawancaras = Pewawancara::query()->active()->ordered()->get();
+        $divisis = Divisi::query()->active()->ordered()->get();
+
+        return view('admin.tambah-jadwal', compact('pewawancaras', 'divisis'));
     }
 
     /**
@@ -127,8 +140,8 @@ class JadwalWawancaraController extends Controller
                 'jam_mulai' => $slot['jam_mulai'],
                 'jam_selesai' => $slot['jam_selesai'],
                 'pewawancara' => $slot['pewawancara'] ?? 'Tim Wawancara KMID',
-                'durasi_menit' => (int) ($slot['durasi_menit'] ?? 15),
-                'kuota' => (int) ($slot['kuota'] ?? 1),
+                'durasi_menit' => max(1, min(480, (int) ($slot['durasi_menit'] ?? 15))),
+                'kuota' => max(1, (int) ($slot['kuota'] ?? 1)),
                 'mode' => $slot['mode'] ?? 'Offline',
                 'lokasi' => $slot['lokasi'] ?? 'Ruang Diskusi KMID',
                 'status' => 'Tersedia',

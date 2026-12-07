@@ -63,6 +63,7 @@
                     $isStaff = request()->is('staff*');
                     $pendaftarIndex = $isStaff ? route('staff.pendaftar.index') : route('admin.pendaftar.index');
                     $wawancaraIndex = $isStaff ? route('staff.pendaftar.wawancara') : route('admin.pendaftar.wawancara');
+                    $pewawancaraIndex = $isStaff ? route('staff.pendaftar.pewawancara') : route('admin.pendaftar.pewawancara');
                     $pengaturanIndex = $isStaff ? route('staff.pendaftar.pengaturan') : route('admin.pendaftar.pengaturan');
                     $divisiIndex = $isStaff ? route('staff.pendaftar.divisi') : route('admin.pendaftar.divisi');
                 @endphp
@@ -98,6 +99,19 @@
                                 <span class="text-xs sm:text-sm tracking-tight">Jadwal Wawancara</span>
                             </div>
                             <div class="w-1.5 h-6 bg-[#004ADA] rounded-full {{ (request()->routeIs('*pendaftar.wawancara') || request()->routeIs('*pendaftar.tambah-jadwal')) ? 'block' : 'hidden' }}"></div>
+                        </a>
+
+                        <!-- Menu 2b: Kelola Pewawancara -->
+                        <a href="{{ $pewawancaraIndex }}" class="w-full flex items-center justify-between px-3.5 py-3 rounded-xl transition-all duration-200 text-left group {{ request()->routeIs('*pendaftar.pewawancara*') ? 'bg-[#EBF2FE] text-[#004ADA] font-semibold' : 'text-[#707070] font-medium hover:bg-slate-50 hover:text-[#1F1F1F]' }}">
+                            <div class="flex items-center gap-3">
+                                <div class="w-5 h-5 shrink-0 flex items-center justify-center">
+                                    <svg class="w-5 h-5 transition-colors" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
+                                    </svg>
+                                </div>
+                                <span class="text-xs sm:text-sm tracking-tight">Pewawancara</span>
+                            </div>
+                            <div class="w-1.5 h-6 bg-[#004ADA] rounded-full {{ request()->routeIs('*pendaftar.pewawancara*') ? 'block' : 'hidden' }}"></div>
                         </a>
 
                         <!-- Menu 3: Pengaturan Pendaftaran -->
